@@ -39,7 +39,7 @@ What the model is given:
   first, each item's name, size and when it changed, and whether Graph has
   more than one page.
 - `readDocxSpec(byDefault:, atMost:)` (`read_docx {name, offset?,
-  maxChars?}`): a `DocumentPassage`, made with `DocumentPassage.read(call,
+  maxChars?}`): a `DocxPassage`, made with `DocxPassage.read(call,
   bytes)`. `maxChars` is 20,000 unasked and 100,000 at most, both shown
   to the model in the schema; a host can pass its own. The text comes
   back in is_documents_module's `TextWindow`, cut after a line break when
@@ -51,7 +51,7 @@ What the model is given:
   footers), so the model can say an answer may depend on them rather than
   say they aren't there.
 
-A name is a `DocumentName`: a file in the folder, never a path. The same
+A name is a `NameInFolder`: a file or folder in the folder, never a path. The same
 call on the same bytes always gives the same text, since the loop replays a
 tool's result from the logbook.
 

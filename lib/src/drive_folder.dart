@@ -16,7 +16,7 @@ import 'package:is_tool_expression_vocabulary/is_tool_expression_vocabulary.dart
 import 'package:is_web_address_vocabulary/is_web_address_vocabulary.dart';
 import 'package:is_web_request_vocabulary/is_web_request_vocabulary.dart';
 
-import 'document_tools.dart';
+import 'folder_tools.dart';
 import 'folder_listing.dart';
 
 /// A Microsoft Graph id: a drive's (`b!…`) or a drive item's (`01…`).
@@ -173,7 +173,7 @@ Result<FolderListing> _listing(String json) {
 }
 
 /// `read_docx` over [files], its `maxChars` [byDefault] and [atMost].
-ToolHandler<ReadDocxCall, DocumentPassage> readDocx(
+ToolHandler<ReadDocxCall, DocxPassage> readDocx(
   DriveFolder files, {
   int byDefault = readDocxByDefault,
   int atMost = readDocxAtMost,
@@ -206,9 +206,9 @@ ToolHandler<ReadDocxCall, DocumentPassage> readDocx(
   );
 });
 
-Result<DocumentPassage> _passage(ReadDocxCall call, List<int> bytes) {
+Result<DocxPassage> _passage(ReadDocxCall call, List<int> bytes) {
   try {
-    return Done(DocumentPassage.read(call, bytes));
+    return Done(DocxPassage.read(call, bytes));
   } on FormatException catch (e) {
     return Failed('${call.name} could not be read: ${e.message}');
   }

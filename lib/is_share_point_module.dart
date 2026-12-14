@@ -7,7 +7,7 @@
 /// knows where files live and how to fetch them, never what is inside one.
 library;
 
-export 'src/document_name.dart';
-export 'src/document_tools.dart';
 export 'src/drive_folder.dart';
 export 'src/folder_listing.dart';
+export 'src/folder_tools.dart';
+export 'src/name_in_folder.dart';

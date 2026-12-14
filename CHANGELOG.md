@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+Breaking:
+
+- `DocumentName` is `NameInFolder`, since a listing's names are folders' as
+  well as files'; `DocumentPassage` is `DocxPassage`. Their files are
+  `name_in_folder.dart` and `folder_tools.dart`.
+
 ## 0.4.0
 
 Breaking:
