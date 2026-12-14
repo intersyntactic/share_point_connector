@@ -3,7 +3,7 @@
 /// as tools, with the grants that let them fetch exactly those and nothing
 /// else.
 ///
-/// The document formats themselves are is_documents_module's: this package
+/// The document formats themselves are is_docx_module's: this package
 /// knows where files live and how to fetch them, never what is inside one.
 library;
 

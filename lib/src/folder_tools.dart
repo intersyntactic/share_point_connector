@@ -1,4 +1,4 @@
-import 'package:is_documents_module/is_documents_module.dart'
+import 'package:is_docx_module/is_docx_module.dart'
     show TextWindow, WordDocument;
 import 'package:is_tool_definition_vocabulary/is_tool_definition_vocabulary.dart';
 

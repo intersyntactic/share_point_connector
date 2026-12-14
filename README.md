@@ -6,7 +6,7 @@ them fetch exactly those files and nothing else. A folder can be in a
 SharePoint library or in OneDrive, which is SharePoint underneath.
 
 What is inside a file is not this package's business. A Word document's
-text comes from [is_documents_module](https://pub.dev/packages/is_documents_module),
+text comes from [is_docx_module](https://pub.dev/packages/is_docx_module),
 which turns bytes into a document without knowing where the bytes came
 from. This package knows where they live and how to fetch them.
 
@@ -42,7 +42,7 @@ What the model is given:
   maxChars?}`): a `DocxPassage`, made with `DocxPassage.read(call,
   bytes)`. `maxChars` is 20,000 unasked and 100,000 at most, both shown
   to the model in the schema; a host can pass its own. The text comes
-  back in is_documents_module's `TextWindow`, cut after a line break when
+  back in is_docx_module's `TextWindow`, cut after a line break when
   there is one in the window's second half, ending with a line saying which
   characters it is, how far through the document that is, and the offset to
   read on from. The tool's description asks the model to tell the user how
