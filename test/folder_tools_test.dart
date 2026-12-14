@@ -1,4 +1,4 @@
-import 'package:is_documents_module/is_documents_module.dart' show TextWindow;
+import 'package:is_docx_module/is_docx_module.dart' show TextWindow;
 import 'package:is_share_point_module/is_share_point_module.dart';
 import 'package:is_tool_definition_vocabulary/is_tool_definition_vocabulary.dart';
 import 'package:test/test.dart';
@@ -151,10 +151,7 @@ void main() {
     );
 
     test('a first part says how much is left and where to read on', () {
-      final passage = DocumentPassage.read(
-        _call({'name': 'Report.docx'}),
-        bytes,
-      );
+      final passage = DocxPassage.read(_call({'name': 'Report.docx'}), bytes);
       expect(passage.forModel, startsWith('Paragraph 0 says something.\n'));
       expect(
         passage.forModel,
@@ -169,7 +166,7 @@ void main() {
     });
 
     test('a first part says how far through it is, as a percentage', () {
-      final passage = DocumentPassage.read(
+      final passage = DocxPassage.read(
         _call({'name': 'Quarters.docx', 'maxChars': 5}),
         docx(
           [
@@ -185,7 +182,7 @@ void main() {
     });
 
     test('the last part says it is the end', () {
-      final passage = DocumentPassage.read(
+      final passage = DocxPassage.read(
         _call({'name': 'Report.docx', 'offset': 500, 'maxChars': 1000}),
         bytes,
       );
@@ -193,7 +190,7 @@ void main() {
     });
 
     test('a short document is read whole', () {
-      final passage = DocumentPassage.read(
+      final passage = DocxPassage.read(
         _call({'name': 'Short.docx'}),
         docx(p(r('Only this.'))),
       );
@@ -204,7 +201,7 @@ void main() {
     });
 
     test('an offset past the end says so, with no text', () {
-      final passage = DocumentPassage.read(
+      final passage = DocxPassage.read(
         _call({'name': 'Short.docx', 'offset': 99}),
         docx(p(r('Only this.'))),
       );
@@ -217,14 +214,14 @@ void main() {
     test('the same call on the same bytes says the same thing', () {
       final call = _call({'name': 'Report.docx', 'offset': 37});
       expect(
-        DocumentPassage.read(call, bytes).forModel,
-        DocumentPassage.read(call, bytes).forModel,
+        DocxPassage.read(call, bytes).forModel,
+        DocxPassage.read(call, bytes).forModel,
       );
     });
 
     test('bytes that are not a .docx are a FormatException', () {
       expect(
-        () => DocumentPassage.read(_call({'name': 'a.pdf'}), [37, 80, 68, 70]),
+        () => DocxPassage.read(_call({'name': 'a.pdf'}), [37, 80, 68, 70]),
         throwsFormatException,
       );
     });
@@ -289,13 +286,13 @@ void main() {
     });
   });
 
-  group('DocumentName', () {
+  group('NameInFolder', () {
     test('is a name in the folder, never a path', () {
       for (final bad in ['', ' ', '.', '..', 'a/b', r'a\b', 'a\nb']) {
-        expect(DocumentName.parse(bad), isNull, reason: bad);
+        expect(NameInFolder.parse(bad), isNull, reason: bad);
       }
       expect(
-        DocumentName.parse('Report v2 (final).docx')?.value,
+        NameInFolder.parse('Report v2 (final).docx')?.value,
         'Report v2 (final).docx',
       );
     });

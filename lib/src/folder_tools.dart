@@ -1,9 +1,9 @@
-import 'package:is_documents_module/is_documents_module.dart'
+import 'package:is_docx_module/is_docx_module.dart'
     show TextWindow, WordDocument;
 import 'package:is_tool_definition_vocabulary/is_tool_definition_vocabulary.dart';
 
-import 'document_name.dart';
 import 'folder_listing.dart';
+import 'name_in_folder.dart';
 
 /// The name of the tool that lists the folder, whichever way it is sent.
 final listFolderName = ToolName.of('list_folder');
@@ -28,7 +28,7 @@ final _callInput = JsonObject.of(const {}).path;
 final class ReadDocxCall {
   const ReadDocxCall(this.name, {required this.offset, required this.maxChars});
 
-  final DocumentName name;
+  final NameInFolder name;
   final int offset;
   final int maxChars;
 }
@@ -43,7 +43,7 @@ const readDocxAtMost = 100000;
 /// `read_docx`, its `maxChars` [byDefault] and [atMost]: how much of a
 /// report reaches the model unasked, and in one call. Throws an
 /// [ArgumentError] unless 1 <= [byDefault] <= [atMost].
-ToolSpec<ReadDocxCall, DocumentPassage> readDocxSpec({
+ToolSpec<ReadDocxCall, DocxPassage> readDocxSpec({
   int byDefault = readDocxByDefault,
   int atMost = readDocxAtMost,
 }) => ToolSpec(
@@ -80,7 +80,7 @@ ToolSpec<ReadDocxCall, DocumentPassage> readDocxSpec({
       description: 'The most characters to read.',
     ),
     (String name, int offset, int maxChars) => ReadDocxCall(
-      DocumentName.parse(name) ??
+      NameInFolder.parse(name) ??
           (throw JsonFieldException.at(
             _callInput.named('name'),
             'a file name, with no `/`',
@@ -92,23 +92,22 @@ ToolSpec<ReadDocxCall, DocumentPassage> readDocxSpec({
   output: Output((passage) => passage.forModel),
 );
 
-/// Part of a document's text, as `read_docx` answers [call].
-final class DocumentPassage {
-  const DocumentPassage._(this.name, this.window);
+/// Part of a `.docx` file's text, as `read_docx` answers [call].
+final class DocxPassage {
+  const DocxPassage._(this.name, this.window);
 
   /// The part of [bytes], a `.docx`, that [call] asks for. Throws a
   /// [FormatException] when the bytes are not a Word document, saying why.
-  factory DocumentPassage.read(ReadDocxCall call, List<int> bytes) =>
-      DocumentPassage._(
-        call.name,
-        TextWindow.of(
-          WordDocument.read(bytes).text,
-          offset: call.offset,
-          maxChars: call.maxChars,
-        ),
-      );
+  factory DocxPassage.read(ReadDocxCall call, List<int> bytes) => DocxPassage._(
+    call.name,
+    TextWindow.of(
+      WordDocument.read(bytes).text,
+      offset: call.offset,
+      maxChars: call.maxChars,
+    ),
+  );
 
-  final DocumentName name;
+  final NameInFolder name;
   final TextWindow window;
 
   /// The text, then a line saying which part it is and how to read on.

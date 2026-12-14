@@ -1,6 +1,6 @@
 import 'package:checked_json/checked_json.dart';
 
-import 'document_name.dart';
+import 'name_in_folder.dart';
 
 /// What a folder holds, as Microsoft Graph lists a drive item's children:
 /// each item's name, size and when it was last changed, newest first.
@@ -15,7 +15,7 @@ final class FolderListing {
     final items = [
       for (final item in page.objects('value'))
         ListedItem._(
-          item.parsed('name', DocumentName.parse, 'a file name'),
+          item.parsed('name', NameInFolder.parse, 'a name in the folder'),
           size: switch (item.raw('size')) {
             final int size => size,
             _ => 0,
@@ -63,7 +63,7 @@ final class ListedItem {
     required this.isFolder,
   });
 
-  final DocumentName name;
+  final NameInFolder name;
 
   /// In bytes; for a folder, the bytes of everything in it.
   final int size;
