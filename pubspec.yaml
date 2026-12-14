@@ -3,7 +3,7 @@ description: >-
   intersyntactic's SharePoint module: a Microsoft 365 folder's files, listed
   and read through Microsoft Graph as tools, with the grants that let them
   fetch exactly those.
-version: 0.4.0
+version: 0.5.0
 repository: https://github.com/intersyntactic/share_point_module
 
 environment:

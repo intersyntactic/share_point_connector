@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 Breaking:
 
@@ -9,6 +9,8 @@ Breaking:
   `name_in_folder.dart` and `folder_tools.dart`.
 - On is_docx_module ^0.1.0, is_documents_module's new name, in place of
   is_documents_module ^0.12.0.
+
+`listing_rules` prints the same bytes as 0.4.0.
 
 ## 0.4.0
 
