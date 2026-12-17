@@ -23,10 +23,10 @@ Breaking:
   to record is an error saying so.
 - `listingTool` proposes the `fetch` action, by is_tool_definition_vocabulary's
   `ActionName`; the wire is unchanged.
-- On the checked_json 0.7 generation for r4: is_flight_rules ^0.28.0,
-  is_tool_call_handler ^0.2.0 (is_tool's successor), is_action_vocabulary
-  ^0.1.0, is_tool_definition_vocabulary ^0.13.0, is_web_request_vocabulary
-  ^0.12.0, is_docx_module ^0.2.0 and is_node_vocabulary ^0.1.0 (in place of
+- On the checked_json 0.7 generation for r4: checked_json ^0.7.6,
+  is_flight_rules ^0.29.0, is_tool_call_handler ^0.3.0 (is_tool's
+  successor), is_action_vocabulary ^0.2.0, is_tool_definition_vocabulary
+  ^0.13.0, is_web_request_vocabulary ^0.12.1, is_docx_module ^0.2.0 and is_node_vocabulary ^0.1.0 (in place of
   is_shapes), with Dart ^3.14.0. is_airlock_api is no longer a dependency.
 
 `listing_rules` prints a new row: the listing grant now carries its `keeps`.
