@@ -245,10 +245,10 @@ packages:
     dependency: transitive
     description:
       name: is_program_request_vocabulary
-      sha256: acc18a99bdfdd5fcf50dd852cd15b44f202e45fa4a9689243d7511615e332405
+      sha256: "164d091ed9d4434d80904dd7b78c3ee5c881d5d0c7390fe84333576c770f9f18"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.0"
+    version: "0.7.1"
   is_relative_path_vocabulary:
     dependency: transitive
     description:
