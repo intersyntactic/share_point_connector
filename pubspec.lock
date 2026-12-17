@@ -165,10 +165,10 @@ packages:
     dependency: "direct main"
     description:
       name: is_action_vocabulary
-      sha256: "69d39a073b61c3269538b953ee80b8bb16fe993e1ce37861132ff2d25ab58141"
+      sha256: "6f8d8759a1d529cea1eefecdf636a6d89f3096a3a0ba7b927b1c6afd4021f0e3"
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.3.0"
   is_content_id:
     dependency: transitive
     description:
@@ -197,18 +197,18 @@ packages:
     dependency: transitive
     description:
       name: is_file_request_vocabulary
-      sha256: "559a33d8b7170f6b4a161330c6b105028cc6eba1aaeabc173f3e47954f0ba47e"
+      sha256: "28c40e94164d616ad0da795e8ed11072f5e314abcbeb60ef5c2a36edaeee1048"
       url: "https://pub.dev"
     source: hosted
-    version: "0.8.0"
+    version: "0.9.0"
   is_flight_rules:
     dependency: "direct main"
     description:
       name: is_flight_rules
-      sha256: "2eeb9cf5029b08d147362f49dcdf587a49b742d5daf4833ced4c6e0c63da8db4"
+      sha256: "033966abd6f5b5337188d34787aa1c32a354eed410e421af7ead9ecc4f4cb2aa"
       url: "https://pub.dev"
     source: hosted
-    version: "0.29.0"
+    version: "0.30.0"
   is_model_vocabulary:
     dependency: "direct dev"
     description:
@@ -261,10 +261,10 @@ packages:
     dependency: "direct main"
     description:
       name: is_tool_call_handler
-      sha256: "50f37102d18deae5d97c68db4db2fd612257792d174dfac80aecf034119445d4"
+      sha256: "5da5cb04ef02969721d058e5d491d7d3b2de8244bdaee52b3cbf44028a22c5b5"
       url: "https://pub.dev"
     source: hosted
-    version: "0.3.0"
+    version: "0.4.0"
   is_tool_definition_vocabulary:
     dependency: "direct main"
     description:
@@ -285,10 +285,10 @@ packages:
     dependency: transitive
     description:
       name: is_trajectory_os_user_vocabulary
-      sha256: "57a527b5ecd9ae8caa081e84e028fb3029aac4b50e21108591f407dfbd895483"
+      sha256: "18afb22dd4127a4a65d7d441a1c53abb6d2efa34335c359e1e31b1dafb80183f"
       url: "https://pub.dev"
     source: hosted
-    version: "0.3.0"
+    version: "0.4.0"
   is_unicode_text:
     dependency: transitive
     description:
