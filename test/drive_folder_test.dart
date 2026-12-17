@@ -227,6 +227,26 @@ void main() {
       );
     });
 
+    test('a name holding half a character is listed with U+FFFD in its '
+        'place, beside the rest', () async {
+      const graphPage =
+          r'{"value": ['
+          r'{"name": "a\ud83d.docx", "size": 2048, '
+          r'"lastModifiedDateTime": "2026-11-20T09:00:00Z"},'
+          r'{"name": "ok.docx", "size": 2048, '
+          r'"lastModifiedDateTime": "2026-11-19T22:14:03Z"}]}';
+      final world = _listingWorld(_ok(const TextBody(graphPage)));
+      final reply = await listFolder(_files).reply(JsonObject.of({}), world);
+      expect(
+        (reply.isError, reply.forModel),
+        (
+          false,
+          '- a�.docx (2 KB, changed 2026-11-20 09:00 UTC)\n'
+              '- ok.docx (2 KB, changed 2026-11-19 22:14 UTC)',
+        ),
+      );
+    });
+
     test('another folder\'s grant is never sent', () async {
       final world = _listingWorld(
         _ok(TextBody(page)),

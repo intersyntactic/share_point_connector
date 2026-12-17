@@ -14,6 +14,8 @@ Breaking:
   file's body whole.
 - `FolderListing.fromGraph` reads a listing as `listingGrant` keeps it:
   `@morePages`, true or false, in place of `@odata.nextLink`.
+- `list_folder` shows half a surrogate pair or a noncharacter in a file's
+  name as U+FFFD.
 - `list_folder`'s description says `@morePages` is true when the folder has
   more items than shown.
 - The tools are is_tool_call_handler `ToolHandler`s: each fetch is a

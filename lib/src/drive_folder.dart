@@ -188,9 +188,15 @@ ToolHandler<(), FolderListing> listFolder(DriveFolder files) =>
       ),
     );
 
+/// The listing [json] holds. Half a surrogate pair or a noncharacter in a
+/// file's name becomes U+FFFD, so one such name doesn't hide the folder.
 Result<FolderListing> _listing(String json) {
   try {
-    return Done(FolderListing.fromGraph(JsonObject.decode(json)));
+    return Done(
+      FolderListing.fromGraph(
+        JsonObject.decodeReplacingNonInterchangeCharacters(json),
+      ),
+    );
   } on FormatException catch (e) {
     return Failed("Graph's listing could not be read: ${e.message}");
   }
