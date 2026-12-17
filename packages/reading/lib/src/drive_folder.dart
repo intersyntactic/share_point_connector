@@ -1,7 +1,7 @@
 import 'package:is_action_vocabulary/is_action_vocabulary.dart'
     show ActionCase, FetchAction;
 import 'package:is_flight_rules/is_flight_rules.dart';
-import 'package:is_sign_in_vocabulary/is_sign_in_vocabulary.dart';
+import 'package:is_account_vocabulary/is_account_vocabulary.dart';
 import 'package:is_tool_call_handler/is_tool_call_handler.dart';
 import 'package:is_tool_definition_vocabulary/is_tool_definition_vocabulary.dart';
 import 'package:is_tool_expression_vocabulary/is_tool_expression_vocabulary.dart'
@@ -44,37 +44,37 @@ final class GraphId {
 final _graphId = RegExp(r'^[A-Za-z0-9!_-]+$');
 
 /// One folder in a SharePoint or OneDrive drive, named by its Graph ids as
-/// configured, and read as [signIn].
+/// configured, and read as [account].
 final class DriveFolder {
   const DriveFolder({
     required this.drive,
     required this.folder,
-    required this.signIn,
+    required this.account,
   });
 
   final GraphId drive;
   final GraphId folder;
-  final SignIn signIn;
+  final Account account;
 
   /// The grant [listFolder] and [listingTool] need and nothing more: the
-  /// folder's listing with a `$select` of the shown fields, as [signIn],
+  /// folder's listing with a `$select` of the shown fields, as [account],
   /// keeping only [_keptListing] and whether Graph has more pages.
   GrantToFetch get listingGrant => GrantToFetch(
     FromPathsMatching.of(_graph, [_listingPattern])!,
-    GoesAsSignIn(signIn),
+    GoesAsAccount(account),
     keeps: KeepsJsonFields(_keptListing, keepsWhetherMorePages: true),
   );
 
-  /// The grant [readDocx] needs: a file in the folder by name, as [signIn],
+  /// The grant [readDocx] needs: a file in the folder by name, as [account],
   /// its body kept whole as the fetch asks.
   GrantToFetch get fileGrant => GrantToFetch(
     FromPathsMatching.of(_graph, [PathPattern.parse(_filePath('{name}'))!])!,
-    GoesAsSignIn(signIn),
+    GoesAsAccount(account),
     keeps: const KeepsWholeBody(),
   );
 
   /// `list_folder` as a tool sent as data: one proposal of the airlock's
-  /// `fetch` action for the folder's listing as [signIn], whose JSON the
+  /// `fetch` action for the folder's listing as [account], whose JSON the
   /// model reads as [listingGrant] keeps it. Its path is one [listingGrant]
   /// matches.
   OneActionTool get listingTool => OneActionTool.of(
@@ -92,7 +92,7 @@ final class DriveFolder {
   WebFetch get _listingFetch => WebFetch(
     _graph,
     path: _listingRequest,
-    signIn: signIn,
+    account: account,
     keep: BodyToKeep.text,
   );
 
@@ -126,8 +126,8 @@ Expression _fetchInput(WebFetch fetch) => RecordOf(
   entries: {
     RecordKey.of('origin'): _literal(encodeOrigin(fetch.origin)),
     RecordKey.of('path'): _literal(encodeWebPath(fetch.path)),
-    if (fetch.signIn case final signIn?)
-      RecordKey.of('signIn'): _literal(encodeSignIn(signIn)),
+    if (fetch.account case final account?)
+      RecordKey.of('account'): _literal(encodeAccount(account)),
     RecordKey.of('keep'): _literal(encodeBodyToKeep(fetch.keep)),
   },
 );
@@ -225,7 +225,7 @@ ToolHandler<ReadDocxCall, DocxPassage> readDocx(
       WebFetch(
         _graph,
         path: path,
-        signIn: files.signIn,
+        account: files.account,
         keep: BodyToKeep.bytes,
       ),
     ),

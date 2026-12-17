@@ -20,7 +20,7 @@ from. This package knows where they live and how to fetch them.
 `listFolder(files)` and `readDocx(files, byDefault:, atMost:)` are
 the two tools, each an is_tool_call_handler `ToolHandler`. `files` is a `DriveFolder`:
 one folder in a SharePoint or OneDrive drive, its drive and item ids
-(`GraphId`s) as configured, and the sign-in that reads it, such as an app
+(`GraphId`s) as configured, and the account that reads it, such as an app
 granted that folder through Files.SelectedOperations.Selected. Each call
 needs one `FetchAction`, a GET to `graph.microsoft.com` with no body,
 carried out through the `CarriesOutActions` the host passes to `reply`:
@@ -31,11 +31,11 @@ empty document. A name that is not a `.docx` is refused before anything is
 fetched.
 
 Each tool has its own is_flight_rules `GrantToFetch`, going as the
-sign-in, since a grant carries one rule for what of a response comes back:
+account, since a grant carries one rule for what of a response comes back:
 
 - `files.listingGrant`: the folder's listing, which must carry a `$select`
-  of only the fields the model is shown (without one, Graph adds a
-  no-sign-in `downloadUrl` and `downloadUrlNoAuth` to every file). It keeps
+  of only the fields the model is shown (without one, Graph adds `downloadUrl`
+  and `downloadUrlNoAuth`, which need no credential, to every file). It keeps
   only those fields of each item, and of a folder's `folder` facet only
   `childCount`, and turns Graph's `@odata.nextLink` into `@morePages`, true
   or false, so the link itself never comes back.
@@ -75,7 +75,7 @@ tool's result from the logbook.
 
 `files.listingTool` is `list_folder` as an is_tool_definition_vocabulary `OneActionTool`,
 stage 1 of tools as data: no input, and one `fetch` action of the folder's
-listing as the sign-in, whose JSON the model reads as `listingGrant` keeps
+listing as the account, whose JSON the model reads as `listingGrant` keeps
 it. Its description says it returns the first page only, and that
 `@morePages` is true when the folder holds more. `files.listingGrant` is the
 grant it needs and nothing more: the listing, and no file in the folder. Both come
@@ -83,7 +83,7 @@ from the same ids, and the tests check that the tool's path is one its grant
 matches.
 
 ```sh
-dart run is_share_point_reading:listing_rules <drive> <folder> <sign-in> <row>
+dart run is_share_point_reading:listing_rules <drive> <folder> <account> <row>
 ```
 
 prints the two for is_flight_rules: `givenTools` for a trajectory's makeup,
@@ -98,7 +98,7 @@ Graph answers a file's `:/content` with a 302 to a signed SharePoint
 address: `https://<tenant>.sharepoint.com` for a team site's library,
 `https://<tenant>-my.sharepoint.com` for OneDrive. The signature is the
 `tempauth` query parameter, and that address answers with the whole file to
-a request that carries no sign-in. A fetch grant here follows no redirect.
+a request that carries no account. A fetch grant here follows no redirect.
 Where Graph's redirects may go is a fact about the tenant, so it is a row
 of its own: an is_flight_rules `MayFollowRedirect` naming that one
 SharePoint origin. It applies to every fetch in the trajectories its
