@@ -1,35 +1,31 @@
-name: is_share_point_module
+name: is_share_point_file_connector
 description: >-
-  intersyntactic's SharePoint module: a Microsoft 365 folder's files, listed
-  and read through Microsoft Graph as tools, with the grants that let them
-  fetch exactly those.
-version: 0.5.0
-repository: https://github.com/intersyntactic/share_point_module
+  intersyntactic's SharePoint file connector: a Microsoft 365 folder's files,
+  listed and read through Microsoft Graph as tools, with the grants that let
+  them fetch exactly those.
+version: 0.6.0
+repository: https://github.com/intersyntactic/share_point_file_connector
 
 environment:
-  sdk: ^3.13.0
+  sdk: ^3.14.0
 
 dependencies:
-  checked_json: ^0.6.0
-  is_airlock_api: ^0.39.0
-  is_docx_module: ^0.1.0
-  is_flight_rules: ^0.24.0
-  is_shapes: ^0.8.0
+  checked_json: ^0.7.5
+  is_action_vocabulary: ^0.1.0
+  is_docx_module: ^0.2.0
+  is_flight_rules: ^0.28.0
+  is_node_vocabulary: ^0.1.0
   is_sign_in_vocabulary: ^0.1.4
-  is_tool: ^0.25.0
-  is_tool_definition_vocabulary: ^0.11.0
-  is_tool_expression_vocabulary: ^0.2.1
-  is_web_address_vocabulary: ^0.3.0
-  is_web_request_vocabulary: ^0.7.0
+  is_tool_call_handler: ^0.2.0
+  is_tool_definition_vocabulary: ^0.13.0
+  is_tool_expression_vocabulary: ^0.3.0
+  is_web_address_vocabulary: ^0.4.2
+  is_web_request_vocabulary: ^0.12.0
 
 dev_dependencies:
   archive: ^4.7.1
-  is_conversation_vocabulary: ^0.9.0
-  is_file_request_vocabulary: ^0.6.0
-  is_model_vocabulary: ^0.7.0
-  is_outcome_vocabulary: ^0.3.0
-  is_pool_user_vocabulary: ^0.2.0
-  is_program_request_vocabulary: ^0.4.0
-  is_relative_path_vocabulary: ^0.2.1
+  is_model_vocabulary: ^0.8.0
+  is_outcome_vocabulary: ^0.5.0
   lints: ^6.1.0
-  test: ^1.33.0
+  test: ^1.34.0
+

@@ -1,4 +1,6 @@
 import 'package:checked_json/checked_json.dart';
+import 'package:is_web_request_vocabulary/is_web_request_vocabulary.dart'
+    show KeepsJsonFields;
 
 import 'name_in_folder.dart';
 
@@ -7,15 +9,19 @@ import 'name_in_folder.dart';
 final class FolderListing {
   const FolderListing._(this.items, {required this.more});
 
-  /// A Graph `children` page, read from [page], the response's JSON: its
-  /// `value`, each item's `name`, `size`, `lastModifiedDateTime` and whether
-  /// it has a `folder` facet, and whether an `@odata.nextLink` says there are
-  /// more. Throws a [FormatException] naming the field Graph left out.
+  /// A Graph `children` page as the listing grant keeps it, read from
+  /// [page]: its `value`, each item's `name`, `size`, `lastModifiedDateTime`
+  /// and whether it has a `folder` facet, and `@morePages`, whether Graph
+  /// has more. Throws a [FormatException] naming the field left out.
   factory FolderListing.fromGraph(JsonObject page) {
     final items = [
       for (final item in page.objects('value'))
         ListedItem._(
-          item.parsed('name', NameInFolder.parse, 'a name in the folder'),
+          item.parsed(
+            'name',
+            NameInFolder.parse,
+            const WantedPhrase('a name in the folder'),
+          ),
           size: switch (item.raw('size')) {
             final int size => size,
             _ => 0,
@@ -23,14 +29,14 @@ final class FolderListing {
           modified: item.parsed(
             'lastModifiedDateTime',
             (time) => DateTime.tryParse(time)?.toUtc(),
-            'a date and time',
+            const WantedPhrase('a date and time'),
           ),
           isFolder: item.has('folder'),
         ),
     ]..sort(_newestFirst);
     return FolderListing._(
       List.unmodifiable(items),
-      more: page.stringOrNull('@odata.nextLink') != null,
+      more: page.boolean(KeepsJsonFields.morePagesName),
     );
   }
 

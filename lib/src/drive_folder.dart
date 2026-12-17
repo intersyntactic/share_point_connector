@@ -1,7 +1,8 @@
-import 'package:is_airlock_api/is_airlock_api.dart';
+import 'package:is_action_vocabulary/is_action_vocabulary.dart'
+    show ActionCase, FetchAction;
 import 'package:is_flight_rules/is_flight_rules.dart';
 import 'package:is_sign_in_vocabulary/is_sign_in_vocabulary.dart';
-import 'package:is_tool/is_tool.dart';
+import 'package:is_tool_call_handler/is_tool_call_handler.dart';
 import 'package:is_tool_definition_vocabulary/is_tool_definition_vocabulary.dart';
 import 'package:is_tool_expression_vocabulary/is_tool_expression_vocabulary.dart'
     show
@@ -55,37 +56,37 @@ final class DriveFolder {
   final GraphId folder;
   final SignIn signIn;
 
-  /// The grant the rules give both tools: the folder's listing with a
-  /// `$select` of the shown fields, and a file in it by name, as [signIn].
-  /// Built from the same paths the tools fetch, for whoever writes the rules.
-  GrantToFetch get grantToFetch => GrantToFetch(
-    FromPathsMatching.of(_graph, [
-      _listingPattern,
-      PathPattern.parse(_filePath('{name}'))!,
-    ])!,
-    GoesAsSignIn(signIn),
-  );
-
-  /// The grant [listingTool] needs and nothing more: the folder's listing,
-  /// as [signIn], and no file in it.
+  /// The grant [listFolder] and [listingTool] need and nothing more: the
+  /// folder's listing with a `$select` of the shown fields, as [signIn],
+  /// keeping only [_keptListing] and whether Graph has more pages.
   GrantToFetch get listingGrant => GrantToFetch(
     FromPathsMatching.of(_graph, [_listingPattern])!,
     GoesAsSignIn(signIn),
+    keeps: KeepsJsonFields(_keptListing, keepsWhetherMorePages: true),
+  );
+
+  /// The grant [readDocx] needs: a file in the folder by name, as [signIn],
+  /// its body kept whole as the fetch asks.
+  GrantToFetch get fileGrant => GrantToFetch(
+    FromPathsMatching.of(_graph, [PathPattern.parse(_filePath('{name}'))!])!,
+    GoesAsSignIn(signIn),
+    keeps: const KeepsWholeBody(),
   );
 
   /// `list_folder` as a tool sent as data: one proposal of the airlock's
-  /// `fetch` program for the folder's listing as [signIn], whose JSON the
-  /// model reads as Graph sent it. Its path is one [listingGrant] matches.
+  /// `fetch` action for the folder's listing as [signIn], whose JSON the
+  /// model reads as [listingGrant] keeps it. Its path is one [listingGrant]
+  /// matches.
   OneActionTool get listingTool => OneActionTool.of(
     name: listFolderName,
     description:
         "Lists what is in this folder's files, as Microsoft Graph's JSON: "
         "each item's name, size, when it was last changed, and `folder` "
-        'when it is a folder. Returns the first page only. If the result '
-        'contains @odata.nextLink, the folder has more items than shown.',
+        'when it is a folder. Returns the first page only. `@morePages` is '
+        'true when the folder has more items than shown.',
     input: Input.none,
-    program: AirlockProgramName.parse(Program.fetch.name)!,
-    programInput: _fetchInput(_listingFetch),
+    action: ActionName.parse(ActionCase.fetch.wire)!,
+    actionInput: _fetchInput(_listingFetch),
   );
 
   WebFetch get _listingFetch => WebFetch(
@@ -119,7 +120,7 @@ final class DriveFolder {
 
 final _graph = Origin.parse('https://graph.microsoft.com')!;
 
-/// [fetch] as the expression whose answer is the `fetch` program's input,
+/// [fetch] as the expression whose answer is the `fetch` action's input,
 /// each field spelled by its own vocabulary's wire encoder.
 Expression _fetchInput(WebFetch fetch) => RecordOf(
   entries: {
@@ -132,7 +133,9 @@ Expression _fetchInput(WebFetch fetch) => RecordOf(
 );
 
 /// [json], one of the strings a wire encoder writes, as a literal.
-Expression _literal(Object? json) => switch (Value.fromJson(json)) {
+Expression _literal(Object? json) => switch (Value.fromJson(
+  JsonValue.parse(json),
+)) {
   final LiteralValue value => Literal(value),
   ListValue() || RecordValue() => throw StateError('$json is not a literal'),
 };
@@ -145,12 +148,30 @@ final _select = QueryOptionName.parse(r'$select')!;
 /// download the file from, signed in or not.
 const _shownFields = ['name', 'size', 'lastModifiedDateTime', 'folder'];
 
+/// What of a listing reaches the model: under `value`, each item's
+/// [_shownFields], with only `childCount` of a folder's `folder` facet.
+final _keptListing = _fields({
+  'value': _fields({
+    'name': const KeptScalar(),
+    'size': const KeptScalar(),
+    'lastModifiedDateTime': const KeptScalar(),
+    'folder': _fields({'childCount': const KeptScalar()}),
+  }),
+});
+
+/// [fields], each name one a [JsonFieldName] can hold, as fields to keep.
+JsonFieldsToKeep _fields(Map<String, KeptJsonValue> fields) =>
+    JsonFieldsToKeep.of({
+      for (final MapEntry(:key, :value) in fields.entries)
+        JsonFieldName.parse(key)!: value,
+    })!;
+
 /// `list_folder` over [files].
 ToolHandler<(), FolderListing> listFolder(DriveFolder files) =>
     listFolderSpec.handledBy(
-      (_) => Program.fetch.runOrFail(
-        files._listingFetch,
-        then: (response) => _fromBody(
+      (_) => NeedsAction.outputOf(
+        FetchAction(files._listingFetch),
+        then: (WebResponse response) => _fromBody(
           response,
           (body) => switch (body) {
             TextBody(:final text) => _listing(text),
@@ -159,14 +180,23 @@ ToolHandler<(), FolderListing> listFolder(DriveFolder files) =>
             BodyNotKept() => const Failed(
               "Graph's listing was not kept: it did not fit the grant's fields",
             ),
+            BodyTooLargeToRecord() => const Failed(
+              "Graph's listing was too large to record",
+            ),
           },
         ),
       ),
     );
 
+/// The listing [json] holds. Half a surrogate pair or a noncharacter in a
+/// file's name becomes U+FFFD, so one such name doesn't hide the folder.
 Result<FolderListing> _listing(String json) {
   try {
-    return Done(FolderListing.fromGraph(JsonObject.decode(json)));
+    return Done(
+      FolderListing.fromGraph(
+        JsonObject.decodeReplacingNonInterchangeCharacters(json),
+      ),
+    );
   } on FormatException catch (e) {
     return Failed("Graph's listing could not be read: ${e.message}");
   }
@@ -190,9 +220,16 @@ ToolHandler<ReadDocxCall, DocxPassage> readDocx(
   if (path == null) {
     return Failed('${call.name} has `..` in it, which no path may carry');
   }
-  return Program.fetch.runOrFail(
-    WebFetch(_graph, path: path, signIn: files.signIn, keep: BodyToKeep.bytes),
-    then: (response) => _fromBody(
+  return NeedsAction.outputOf(
+    FetchAction(
+      WebFetch(
+        _graph,
+        path: path,
+        signIn: files.signIn,
+        keep: BodyToKeep.bytes,
+      ),
+    ),
+    then: (WebResponse response) => _fromBody(
       response,
       (body) => switch (body) {
         BytesBody(:final bytes) => _passage(call, bytes),
@@ -200,6 +237,9 @@ ToolHandler<ReadDocxCall, DocxPassage> readDocx(
         TextBody() => Failed('Graph sent text for ${call.name}, not its bytes'),
         BodyNotKept() => Failed(
           '${call.name} was not kept: the grant keeps only JSON fields',
+        ),
+        BodyTooLargeToRecord() => Failed(
+          '${call.name} is too large to record, so it was not read',
         ),
       },
     ),

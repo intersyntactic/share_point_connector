@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.6.0
+
+Breaking:
+
+- The package is `is_share_point_file_connector`, in place of
+  `is_share_point_module`, which is retired with no re-export. Its library
+  is `package:is_share_point_file_connector/is_share_point_file_connector.dart`.
+- `grantToFetch` is gone. Each tool has its own grant, since a grant carries
+  one rule for what of a response comes back: `listingGrant` keeps only the
+  listing's shown fields (a folder's `folder` facet only as `childCount`)
+  and whether Graph has more pages, as `@morePages`; `fileGrant` keeps a
+  file's body whole.
+- `FolderListing.fromGraph` reads a listing as `listingGrant` keeps it:
+  `@morePages`, true or false, in place of `@odata.nextLink`.
+- `list_folder` shows half a surrogate pair or a noncharacter in a file's
+  name as U+FFFD.
+- `list_folder`'s description says `@morePages` is true when the folder has
+  more items than shown.
+- The tools are is_tool_call_handler `ToolHandler`s: each fetch is a
+  `FetchAction`, and `reply` takes a `CarriesOutActions`. A body too large
+  to record is an error saying so.
+- `listingTool` proposes the `fetch` action, by is_tool_definition_vocabulary's
+  `ActionName`; the wire is unchanged.
+- On the checked_json 0.7 generation for r4: is_flight_rules ^0.28.0,
+  is_tool_call_handler ^0.2.0 (is_tool's successor), is_action_vocabulary
+  ^0.1.0, is_tool_definition_vocabulary ^0.13.0, is_web_request_vocabulary
+  ^0.12.0, is_docx_module ^0.2.0 and is_node_vocabulary ^0.1.0 (in place of
+  is_shapes), with Dart ^3.14.0. is_airlock_api is no longer a dependency.
+
+`listing_rules` prints a new row: the listing grant now carries its `keeps`.
+
 ## 0.5.0
 
 Breaking:
