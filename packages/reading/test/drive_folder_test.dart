@@ -9,7 +9,7 @@ import 'package:is_node_vocabulary/is_node_vocabulary.dart'
 import 'package:is_node_vocabulary/testing.dart' show fixtureEntryId;
 import 'package:is_outcome_vocabulary/is_outcome_vocabulary.dart';
 import 'package:is_share_point_reading/is_share_point_reading.dart';
-import 'package:is_sign_in_vocabulary/is_sign_in_vocabulary.dart';
+import 'package:is_account_vocabulary/is_account_vocabulary.dart';
 import 'package:is_tool_call_handler/is_tool_call_handler.dart';
 import 'package:is_tool_definition_vocabulary/is_tool_definition_vocabulary.dart';
 import 'package:is_web_address_vocabulary/is_web_address_vocabulary.dart';
@@ -32,8 +32,8 @@ final class _AirlockGranting implements CarriesOutActions {
   }) : _rules = RulesVersion(
          fixtureEntryId('drive folder rules'),
          RulesTable.of(
-           startingModel: ModelAndSignIn(
-             signIn: ModelSignInName.parse('claude-team')!,
+           startingModel: ModelAndAccount(
+             account: Account.parse('claude-team')!,
              model: ModelName.parse('claude-opus-5-5')!,
            ),
            askWhetherToGoOn: AskWhetherToGoOnText.parse(
@@ -68,7 +68,7 @@ final class _AirlockGranting implements CarriesOutActions {
     final granted = _rules.fetchGrantFor(
       fetch.origin,
       fetch.path,
-      GoesAsSignIn(fetch.signIn ?? fail('a fetch with no sign-in')),
+      GoesAsAccount(fetch.account ?? fail('a fetch with no account')),
       pooled: const {},
       at: null,
     );
@@ -111,15 +111,15 @@ WebResponse _refused(int code, String why) => UnsuccessfulResponse(
 final _files = DriveFolder(
   drive: GraphId.parse('b!drive_1')!,
   folder: GraphId.parse('01FOLDER')!,
-  signIn: SignIn.parse('cam-graph')!,
+  account: Account.parse('cam-graph')!,
 );
 
-/// The folder [folder] on [_files]' drive, read as [signIn].
-DriveFolder _filesIn(String folder, {String signIn = 'cam-graph'}) =>
+/// The folder [folder] on [_files]' drive, read as [account].
+DriveFolder _filesIn(String folder, {String account = 'cam-graph'}) =>
     DriveFolder(
       drive: _files.drive,
       folder: GraphId.parse(folder)!,
-      signIn: SignIn.parse(signIn)!,
+      account: Account.parse(account)!,
     );
 
 /// A world whose rules hold [grant], by default [_files]' listing grant.
@@ -155,7 +155,7 @@ void main() {
         '{"value": [{"name": "Report.docx", "size": 2048, '
         '"lastModifiedDateTime": "2026-11-19T22:14:03Z", "file": {}}]}';
 
-    test('fetches the folder\'s children as text, as the sign-in', () async {
+    test('fetches the folder\'s children as text, as the account', () async {
       final world = _listingWorld(_ok(TextBody(page)));
       final reply = await listFolder(_files).reply(JsonObject.of({}), world);
       expect(reply.isError, isFalse);
@@ -173,7 +173,7 @@ void main() {
         r'/v1.0/drives/b!drive_1/items/01FOLDER/children'
         r'?$select=name,size,lastModifiedDateTime,folder',
       );
-      expect(request.signIn?.name, 'cam-graph');
+      expect(request.account?.name, 'cam-graph');
       expect(request.keep, BodyToKeep.text);
       expect(world.asked.single, request);
     });
@@ -257,10 +257,10 @@ void main() {
       expect(world.sent, isEmpty);
     });
 
-    test('a grant to another sign-in is never sent', () async {
+    test('a grant to another account is never sent', () async {
       final world = _listingWorld(
         _ok(TextBody(page)),
-        grant: _filesIn('01FOLDER', signIn: 'other-graph').listingGrant,
+        grant: _filesIn('01FOLDER', account: 'other-graph').listingGrant,
       );
       final reply = await listFolder(_files).reply(JsonObject.of({}), world);
       expect(reply.isError, isTrue);
@@ -478,7 +478,7 @@ void main() {
               'path':
                   r'/v1.0/drives/b!drive_1/items/01FOLDER/children'
                   r'?$select=name,size,lastModifiedDateTime,folder',
-              'signIn': 'cam-graph',
+              'account': 'cam-graph',
               'keep': 'text',
             },
           },
@@ -515,7 +515,7 @@ void main() {
     test("fetches a path its own grant matches, and another folder's "
         "doesn't", () {
       expect(fetch.origin.toString(), 'https://graph.microsoft.com');
-      expect(fetch.signIn, _files.signIn);
+      expect(fetch.account, _files.account);
       expect(reaches(_files.listingGrant, fetch.path), isTrue);
       expect(reaches(_filesIn('01OTHER').listingGrant, fetch.path), isFalse);
     });
