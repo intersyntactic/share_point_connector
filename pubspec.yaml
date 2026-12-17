@@ -4,7 +4,7 @@ description: >-
   listed and read through Microsoft Graph as tools, with the grants that let
   them fetch exactly those.
 version: 0.6.0
-repository: https://github.com/intersyntactic/share_point_file_connector
+repository: https://github.com/intersyntactic/share_point_connector
 
 environment:
   sdk: ^3.14.0
