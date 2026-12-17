@@ -1,6 +1,10 @@
-# is_share_point_module
+# is_share_point_file_connector
 
-intersyntactic's SharePoint module: the files in one Microsoft 365 folder,
+A connector that plugs into the airlock only: it has no relay, and nothing
+reaches it from outside. Every request it makes is an action the airlock
+decides, outbound to Microsoft Graph.
+
+intersyntactic's SharePoint file connector: the files in one Microsoft 365 folder,
 listed and read through Microsoft Graph as tools, with the grants that let
 them fetch exactly those files and nothing else. A folder can be in a
 SharePoint library or in OneDrive, which is SharePoint underneath.
@@ -13,29 +17,40 @@ from. This package knows where they live and how to fetch them.
 ## Tools over a folder's files
 
 `listFolder(files)` and `readDocx(files, byDefault:, atMost:)` are
-the two tools, each an is_tool `ToolHandler`. `files` is a `DriveFolder`:
+the two tools, each an is_tool_call_handler `ToolHandler`. `files` is a `DriveFolder`:
 one folder in a SharePoint or OneDrive drive, its drive and item ids
 (`GraphId`s) as configured, and the sign-in that reads it, such as an app
-granted that folder through Files.SelectedOperations.Selected. Each call is one `Program.fetch`, a
-GET to `graph.microsoft.com` with no body: the listing kept as text, the
+granted that folder through Files.SelectedOperations.Selected. Each call
+needs one `FetchAction`, a GET to `graph.microsoft.com` with no body,
+carried out through the `CarriesOutActions` the host passes to `reply`:
+the listing kept as text, the
 file, addressed by its name in the folder, kept as bytes. A response with
 any other body, or none, is an error saying what Graph answered, never an
 empty document. A name that is not a `.docx` is refused before anything is
 fetched.
 
-`files.grantToFetch` is the is_flight_rules `GrantToFetch` both tools need:
-the folder's listing, which must carry a `$select` of only the fields the
-model is shown (without one, Graph adds a no-sign-in `downloadUrl` and
-`downloadUrlNoAuth` to every file), and a file in it by name,
-`…/items/{folder}:/{name}:/content`, going as the sign-in. It is built from
-the same paths the tools fetch, so it can't drift from them. It is for
+Each tool has its own is_flight_rules `GrantToFetch`, going as the
+sign-in, since a grant carries one rule for what of a response comes back:
+
+- `files.listingGrant`: the folder's listing, which must carry a `$select`
+  of only the fields the model is shown (without one, Graph adds a
+  no-sign-in `downloadUrl` and `downloadUrlNoAuth` to every file). It keeps
+  only those fields of each item, and of a folder's `folder` facet only
+  `childCount`, and turns Graph's `@odata.nextLink` into `@morePages`, true
+  or false, so the link itself never comes back.
+- `files.fileGrant`: a file in the folder by name,
+  `…/items/{folder}:/{name}:/content`, its body kept whole.
+
+Both are built from the same paths the tools fetch, so they can't drift
+from them. It is for
 whoever writes the rules, at configuration time, for a person to approve; a
 running tool proposes requests and never grants them.
 
 What the model is given:
 
 - `listFolderSpec` (`list_folder`, no input): a `FolderListing`, read
-  from a Graph `children` page with `FolderListing.fromGraph`, newest
+  from a Graph `children` page as `listingGrant` keeps it, with
+  `FolderListing.fromGraph`, newest
   first, each item's name, size and when it changed, and whether Graph has
   more than one page.
 - `readDocxSpec(byDefault:, atMost:)` (`read_docx {name, offset?,
@@ -58,21 +73,23 @@ tool's result from the logbook.
 ## The listing as a tool sent as data
 
 `files.listingTool` is `list_folder` as an is_tool_definition_vocabulary `OneActionTool`,
-stage 1 of tools as data: no input, and one `Fetch` of the folder's listing
-as the sign-in, whose JSON the model reads as Graph sent it. Its description
-says it returns the first page only, and that `@odata.nextLink` in the
-result means the folder holds more. `files.listingGrant` is the grant it
-needs and nothing more: the listing, and no file in the folder. Both come
+stage 1 of tools as data: no input, and one `fetch` action of the folder's
+listing as the sign-in, whose JSON the model reads as `listingGrant` keeps
+it. Its description says it returns the first page only, and that
+`@morePages` is true when the folder holds more. `files.listingGrant` is the
+grant it needs and nothing more: the listing, and no file in the folder. Both come
 from the same ids, and the tests check that the tool's path is one its grant
 matches.
 
 ```sh
-dart run is_share_point_module:listing_rules <drive> <folder> <sign-in> <row>
+dart run is_share_point_file_connector:listing_rules <drive> <folder> <sign-in> <row>
 ```
 
 prints the two for is_flight_rules: `givenTools` for a trajectory's makeup,
 and `rules`, one `MayFetch` row of the live rules table named `<row>` and
-covering any trajectory.
+covering any trajectory. It prints no row for `fileGrant`, since no host
+carries `read_docx` as data yet, and a row no tool uses would let a
+trajectory fetch any file's bytes.
 
 ## Downloads leave Graph
 
@@ -90,4 +107,7 @@ to the trajectories that read documents.
 ## Tests
 
 `dart test` builds small `.docx` files in the test (`test/docx_fixture.dart`)
-and fakes the fetches, so it needs neither a tenant nor a network.
+and fakes the fetches, so it needs neither a tenant nor a network. The fake
+carries out each fetch as the airlock would under a real is_flight_rules
+rules table: a fetch no row grants never runs, and a granted one's answer
+comes back as the row's `keeps` lets it through.

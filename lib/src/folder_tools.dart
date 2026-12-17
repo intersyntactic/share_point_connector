@@ -1,5 +1,6 @@
 import 'package:is_docx_module/is_docx_module.dart'
     show TextWindow, WordDocument;
+import 'package:checked_json/checked_json.dart' show WantedPhrase;
 import 'package:is_tool_definition_vocabulary/is_tool_definition_vocabulary.dart';
 
 import 'folder_listing.dart';
@@ -63,19 +64,22 @@ ToolSpec<ReadDocxCall, DocxPassage> readDocxSpec({
       'the document means, so say so when an answer might depend on one.',
   input: Input.fields3(
     Field(
-      'name',
-      Schema.string(minLength: 1),
+      const VouchedText.constant('name'),
+      Schema.string(minLength: const VouchedNumber.constant(1)),
       description: 'The file name, as list_folder gives it.',
     ),
     Field.orDefault(
-      'offset',
-      Schema.integer(minimum: 0),
+      const VouchedText.constant('offset'),
+      Schema.integer(minimum: const VouchedNumber.constant(0)),
       0,
       description: 'Where in the text to start, in characters.',
     ),
     Field.orDefault(
-      'maxChars',
-      Schema.integer(minimum: 1, maximum: atMost),
+      const VouchedText.constant('maxChars'),
+      Schema.integer(
+        minimum: const VouchedNumber.constant(1),
+        maximum: _hostWrote(atMost),
+      ),
       byDefault,
       description: 'The most characters to read.',
     ),
@@ -83,7 +87,7 @@ ToolSpec<ReadDocxCall, DocxPassage> readDocxSpec({
       NameInFolder.parse(name) ??
           (throw JsonFieldException.at(
             _callInput.named('name'),
-            'a file name, with no `/`',
+            const WantedPhrase('a file name, with no `/`'),
           )),
       offset: offset,
       maxChars: maxChars,
@@ -91,6 +95,12 @@ ToolSpec<ReadDocxCall, DocxPassage> readDocxSpec({
   ),
   output: Output((passage) => passage.forModel),
 );
+
+/// [bound], which whoever hosts the tool set, as a bound a refusal may
+/// repeat: the model wrote none of it.
+VouchedNumber _hostWrote(int bound) =>
+    VouchedJsonValue.notWrittenBySender(JsonValue.parse(bound))
+        .asVouchedInteger();
 
 /// Part of a `.docx` file's text, as `read_docx` answers [call].
 final class DocxPassage {

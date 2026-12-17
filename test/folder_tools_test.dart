@@ -1,5 +1,5 @@
 import 'package:is_docx_module/is_docx_module.dart' show TextWindow;
-import 'package:is_share_point_module/is_share_point_module.dart';
+import 'package:is_share_point_file_connector/is_share_point_file_connector.dart';
 import 'package:is_tool_definition_vocabulary/is_tool_definition_vocabulary.dart';
 import 'package:test/test.dart';
 
@@ -230,11 +230,12 @@ void main() {
   group('list_folder', () {
     final page = JsonObject.decode('''
 {
+  "@morePages": false,
   "value": [
     {"name": "Older.docx", "size": 812,
-     "lastModifiedDateTime": "2026-11-17T09:05:00Z", "file": {}},
+     "lastModifiedDateTime": "2026-11-17T09:05:00Z"},
     {"name": "Newest report.docx", "size": 49200,
-     "lastModifiedDateTime": "2026-11-19T22:14:03Z", "file": {}},
+     "lastModifiedDateTime": "2026-11-19T22:14:03Z"},
     {"name": "Archive", "size": 3565158,
      "lastModifiedDateTime": "2026-11-18T01:00:00Z", "folder": {"childCount": 4}}
   ]
@@ -254,9 +255,7 @@ void main() {
     });
 
     test('says when Graph has more than one page', () {
-      final more = page.withFields({
-        '@odata.nextLink': 'https://graph.microsoft.com/v1.0/next',
-      });
+      final more = page.withFields({'@morePages': true});
       expect(
         FolderListing.fromGraph(more).forModel,
         endsWith('(Graph has more items than these, which are not listed.)'),
@@ -265,7 +264,9 @@ void main() {
 
     test('an empty folder says so', () {
       expect(
-        FolderListing.fromGraph(JsonObject.decode('{"value": []}')).forModel,
+        FolderListing.fromGraph(
+          JsonObject.decode('{"@morePages": false, "value": []}'),
+        ).forModel,
         'The folder is empty.',
       );
     });
@@ -273,13 +274,30 @@ void main() {
     test('an item with no time names the field', () {
       expect(
         () => FolderListing.fromGraph(
-          JsonObject.decode('{"value": [{"name": "a.docx"}]}'),
+          JsonObject.decode(
+            '{"@morePages": false, "value": [{"name": "a.docx"}]}',
+          ),
         ),
         throwsA(
           isA<JsonFieldException>().having(
             (e) => '${e.path}',
             'path',
             'value[0].lastModifiedDateTime',
+          ),
+        ),
+      );
+    });
+  });
+
+  group('FolderListing.fromGraph', () {
+    test('a listing the grant did not keep, with no @morePages, names it', () {
+      expect(
+        () => FolderListing.fromGraph(JsonObject.decode('{"value": []}')),
+        throwsA(
+          isA<JsonFieldException>().having(
+            (e) => '${e.path}',
+            'path',
+            contains('@morePages'),
           ),
         ),
       );
