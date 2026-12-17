@@ -1,5 +1,5 @@
 import 'package:is_docx_module/is_docx_module.dart' show TextWindow;
-import 'package:is_share_point_file_connector/is_share_point_file_connector.dart';
+import 'package:is_share_point_reading/is_share_point_reading.dart';
 import 'package:is_tool_definition_vocabulary/is_tool_definition_vocabulary.dart';
 import 'package:test/test.dart';
 

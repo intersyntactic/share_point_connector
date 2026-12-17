@@ -18,7 +18,7 @@ packages:
     source: hosted
     version: "14.8.0"
   archive:
-    dependency: "direct dev"
+    dependency: transitive
     description:
       name: archive
       sha256: "2fda90592c0afd219c5e285618a98da835cd10df38372666093d25dfe457a2d0"
@@ -50,7 +50,7 @@ packages:
     source: hosted
     version: "2.1.2"
   checked_json:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: checked_json
       sha256: "15c3884f6bc7517623f53cfc4c37f9038b2955a8dac732eaa28ecc5231b339de"
@@ -162,7 +162,7 @@ packages:
     source: hosted
     version: "1.1.0"
   is_action_vocabulary:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: is_action_vocabulary
       sha256: "6f8d8759a1d529cea1eefecdf636a6d89f3096a3a0ba7b927b1c6afd4021f0e3"
@@ -186,7 +186,7 @@ packages:
     source: hosted
     version: "0.13.1"
   is_docx_module:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: is_docx_module
       sha256: f507d6ef2c744c1c72b943b535b17739b3ae24749e260621055c4f580c8962cc
@@ -202,7 +202,7 @@ packages:
     source: hosted
     version: "0.9.0"
   is_flight_rules:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: is_flight_rules
       sha256: "033966abd6f5b5337188d34787aa1c32a354eed410e421af7ead9ecc4f4cb2aa"
@@ -210,7 +210,7 @@ packages:
     source: hosted
     version: "0.30.0"
   is_model_vocabulary:
-    dependency: "direct dev"
+    dependency: transitive
     description:
       name: is_model_vocabulary
       sha256: "5dc5bcf7dc8e9181a970d841eb6337b439e56eb51944802190c9bf8f8b54b65f"
@@ -218,7 +218,7 @@ packages:
     source: hosted
     version: "0.8.0"
   is_node_vocabulary:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: is_node_vocabulary
       sha256: "1b4dc782228a9224ba6cf8c6ce9ba8853cd49ace57f153b2a93c4a13ecc664d3"
@@ -226,7 +226,7 @@ packages:
     source: hosted
     version: "0.1.0"
   is_outcome_vocabulary:
-    dependency: "direct dev"
+    dependency: transitive
     description:
       name: is_outcome_vocabulary
       sha256: "4906262e203dc02422a5b2c07e54db0c26e0a996df389678cc6f985f6f5a72eb"
@@ -250,7 +250,7 @@ packages:
     source: hosted
     version: "0.2.2"
   is_sign_in_vocabulary:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: is_sign_in_vocabulary
       sha256: "8506316d3a2356cf451f6f2bfaeca94ce1b634243783f5de0a43e7d5a29e0ca9"
@@ -258,7 +258,7 @@ packages:
     source: hosted
     version: "0.1.4"
   is_tool_call_handler:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: is_tool_call_handler
       sha256: "5da5cb04ef02969721d058e5d491d7d3b2de8244bdaee52b3cbf44028a22c5b5"
@@ -266,7 +266,7 @@ packages:
     source: hosted
     version: "0.4.0"
   is_tool_definition_vocabulary:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: is_tool_definition_vocabulary
       sha256: e5e5e2762dac11764b91f0d74a9b733e53923a0077e7463dc26860f941345a60
@@ -274,7 +274,7 @@ packages:
     source: hosted
     version: "0.13.0"
   is_tool_expression_vocabulary:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: is_tool_expression_vocabulary
       sha256: "7d99fdf846e9b0ac43eeb5283b4ef00f3a8e87e476a43520171d97ce281725c1"
@@ -298,7 +298,7 @@ packages:
     source: hosted
     version: "0.1.1"
   is_web_address_vocabulary:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: is_web_address_vocabulary
       sha256: "33a39162ed0973b2c44b7bedca3c84c1c5b7df0d029e30ecca063bd87d564f09"
@@ -306,7 +306,7 @@ packages:
     source: hosted
     version: "0.4.2"
   is_web_request_vocabulary:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: is_web_request_vocabulary
       sha256: a4a9d8d9d48f54dd22ec662597b714dfc9f9ee0b2bbd6e0a59b2cc9e4da74fb1
@@ -314,7 +314,7 @@ packages:
     source: hosted
     version: "0.12.1"
   lints:
-    dependency: "direct dev"
+    dependency: transitive
     description:
       name: lints
       sha256: "12f842a479589fea194fe5c5a3095abc7be0c1f2ddfa9a0e76aed1dbd26a87df"
@@ -490,7 +490,7 @@ packages:
     source: hosted
     version: "1.2.2"
   test:
-    dependency: "direct dev"
+    dependency: transitive
     description:
       name: test
       sha256: "832518d26b7dd905f033a88a98b27d1dcdccbe033cb67503a4f6b944ca4f042c"

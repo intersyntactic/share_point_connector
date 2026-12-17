@@ -4,9 +4,11 @@
 
 Breaking:
 
-- The package is `is_share_point_file_connector`, in place of
+- The package is `is_share_point_reading`, in place of
   `is_share_point_module`, which is retired with no re-export. Its library
-  is `package:is_share_point_file_connector/is_share_point_file_connector.dart`.
+  is `package:is_share_point_reading/is_share_point_reading.dart`. It is the
+  acting half of share_point_connector, a pub workspace, in
+  `packages/reading`.
 - `grantToFetch` is gone. Each tool has its own grant, since a grant carries
   one rule for what of a response comes back: `listingGrant` keeps only the
   listing's shown fields (a folder's `folder` facet only as `childCount`)

@@ -2,7 +2,7 @@
 /// row whose grant lets it fetch the listing and nothing else, from the same
 /// ids:
 ///
-///     dart run is_share_point_file_connector:listing_rules <drive> <folder> <sign-in> <row>
+///     dart run is_share_point_reading:listing_rules <drive> <folder> <sign-in> <row>
 ///
 /// `givenTools` goes in a trajectory's makeup, and `rules` is one row of the
 /// live rules table, named `<row>` and covering any trajectory.
@@ -14,7 +14,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:is_flight_rules/is_flight_rules.dart';
-import 'package:is_share_point_file_connector/is_share_point_file_connector.dart';
+import 'package:is_share_point_reading/is_share_point_reading.dart';
 import 'package:is_node_vocabulary/is_node_vocabulary.dart' show RuleName;
 import 'package:is_sign_in_vocabulary/is_sign_in_vocabulary.dart';
 
