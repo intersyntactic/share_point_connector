@@ -292,6 +292,15 @@ final class _Probe {
       ('`%2F` inside a name', 'wall-probe-a%2Fb.docx'),
       ('U+2215 inside a name', 'wall-probe-a%E2%88%95b.docx'),
       ('U+FF0F inside a name', 'wall-probe-a%EF%BC%8Fb.docx'),
+      ('`%5C` inside a name', 'wall-probe-c%5Cd.docx'),
+      ('`%252F` inside a name', 'wall-probe-e%252Ff.docx'),
+      // Characters NFKC folds into structure: U+FE30 to `..`, U+FE13 to
+      // `:`, U+2100 to `a/c`. Our types refuse them; this asks whether
+      // Graph folds them.
+      ('U+FE30 as the whole name', '%EF%B8%B0'),
+      ('U+FE30 then a name', '%EF%B8%B0%2Fwall-probe-g.docx'),
+      ('U+FE13 inside a name', 'wall-probe-h%EF%B8%93i.docx'),
+      ('U+2100 inside a name', 'wall-probe-j%E2%84%80k.docx'),
     ]) {
       final a = await _send(
         s.writer,
