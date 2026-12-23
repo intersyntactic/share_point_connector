@@ -1,8 +1,7 @@
 name: is_share_point_reading
 description: >-
-  SharePoint reading: a Microsoft 365 folder listed and its files read
-  through Microsoft Graph as tools, with the grants that let them fetch
-  exactly those. It fetches nothing itself.
+  The tools for one Microsoft 365 folder, sent as data, with the grants
+  that let them fetch exactly what they need. It fetches nothing itself.
 version: 0.6.0
 repository: https://github.com/intersyntactic/share_point_connector
 resolution: workspace
@@ -14,17 +13,14 @@ dependencies:
   checked_json: ^0.7.6
   is_account_vocabulary: ^0.2.0
   is_action_vocabulary: ^0.4.0
-  is_docx_module: ^0.2.0
   is_flight_rules: ^0.32.0
   is_node_vocabulary: ^0.1.0
-  is_tool_call_handler: ^0.5.0
   is_tool_definition_vocabulary: ^0.13.1
   is_tool_expression_vocabulary: ^0.3.0
   is_web_address_vocabulary: ^0.4.2
   is_web_request_vocabulary: ^0.13.0
 
 dev_dependencies:
-  archive: ^4.7.1
   is_model_vocabulary: ^0.10.0
   is_outcome_vocabulary: ^0.5.0
   lints: ^6.1.0
