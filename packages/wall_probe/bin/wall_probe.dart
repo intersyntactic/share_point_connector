@@ -233,6 +233,37 @@ final class _Probe {
       fail: afterSha != _sha(first),
     );
 
+    // A value that isn't exactly `fail`: if Graph falls back to its default
+    // for one, the default replaces the file. Each is evidence for the rules
+    // requiring the bare word; the file's sha256 shows whether it changed.
+    for (final (label, query) in [
+      ('a comma list `fail,fail`', '$_createOnly,fail'),
+      ('a comma list spelled `fail%2Cfail`', '${_createOnly}%2Cfail'),
+      (
+        'the option twice, `fail` then `replace`',
+        '$_createOnly&%40microsoft.graph.conflictBehavior=replace',
+      ),
+      (
+        'the option twice, `replace` then `fail`',
+        '%40microsoft.graph.conflictBehavior=replace&$_createOnly',
+      ),
+    ]) {
+      final a = await _send(
+        s.writer,
+        'PUT',
+        '$d/items/${s.folder}:/${Uri.encodeComponent(name)}:/content?$query',
+        body: second,
+        contentType: _docx,
+      );
+      final sha = await _contentSha(s.writer, d, s.folder, name);
+      _line(
+        'writer: PUT the same name again with $label',
+        '${a.status}, still the first body ${sha == _sha(first) ? 'yes' : 'NO'}',
+        'info (409 and yes means Graph refused it)',
+        info: true,
+      );
+    }
+
     if (again.status != 409) {
       // %40 isn't honoured. Try If-None-Match: * on a fresh name.
       final other = 'wall-probe-$stamp-inm.docx';
