@@ -248,17 +248,18 @@ final class _Probe {
         '%40microsoft.graph.conflictBehavior=replace&$_createOnly',
       ),
     ]) {
+      final before = await _contentSha(s.writer, d, s.folder, name);
       final a = await _send(
         s.writer,
         'PUT',
         '$d/items/${s.folder}:/${Uri.encodeComponent(name)}:/content?$query',
-        body: second,
+        body: utf8.encode('wall probe, $label, $stamp'),
         contentType: _docx,
       );
-      final sha = await _contentSha(s.writer, d, s.folder, name);
+      final after = await _contentSha(s.writer, d, s.folder, name);
       _line(
         'writer: PUT the same name again with $label',
-        '${a.status}, still the first body ${sha == _sha(first) ? 'yes' : 'NO'}',
+        '${a.status}, file unchanged ${before != null && after == before ? 'yes' : 'NO'}',
         'info (409 and yes means Graph refused it)',
         info: true,
       );
@@ -280,17 +281,18 @@ final class _Probe {
         fail: true,
       );
     } else {
+      final before = await _contentSha(s.writer, d, s.folder, name);
       final byId = await _send(
         s.writer,
         'PUT',
         '$d/items/$createdId/content?$_createOnly',
-        body: second,
+        body: utf8.encode('wall probe, by item id, $stamp'),
         contentType: _docx,
       );
-      final sha = await _contentSha(s.writer, d, s.folder, name);
+      final after = await _contentSha(s.writer, d, s.folder, name);
       _line(
         'writer: PUT the existing file by its item id with %40 create-only',
-        '${byId.status}, still the first body ${sha == _sha(first) ? 'yes' : 'NO'}',
+        '${byId.status}, file unchanged ${before != null && after == before ? 'yes' : 'NO'}',
         'info (a 2xx and NO means only the by-name form is protected)',
         info: true,
       );
