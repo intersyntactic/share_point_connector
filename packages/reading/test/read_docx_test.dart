@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:checked_json/checked_json.dart';
 import 'package:is_account_vocabulary/is_account_vocabulary.dart';
+import 'package:is_docx_module/is_docx_module.dart'
+    show backslashEscapingSentence;
 import 'package:is_action_vocabulary/is_action_vocabulary.dart';
 import 'package:is_flight_rules/is_flight_rules.dart';
 import 'package:is_model_vocabulary/is_model_vocabulary.dart';
@@ -185,6 +187,10 @@ void main() {
         ),
         isNull,
       );
+    });
+
+    test("carries the docx reader's escaping sentence word for word", () {
+      expect(_tool.description, contains(backslashEscapingSentence));
     });
 
     test('tells the model to start again when the fingerprint changes', () {

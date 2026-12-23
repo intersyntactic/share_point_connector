@@ -104,7 +104,12 @@ final class DriveFolder {
         'it cannot show as words is marked where it sits, such as a comment, '
         'an equation, a chart, an image or a tracked change. Their content '
         'is not included, and a header or footer is not read, so say so '
-        'when an answer might depend on one.',
+        'when an answer might depend on one. '
+        r'A backslash before an ASCII punctuation character, as in \# or \[, '
+        r"marks that character as the document's own text rather than Markdown "
+        r"or one of the reader's markers, so \\ is one backslash; any other "
+        r"backslash is just a backslash, and escaping doesn't make **, __, a "
+        r'backtick or [text](link) writable.',
     input: Input.fields3(
       Field(
         const VouchedText.constant('name'),
