@@ -94,8 +94,10 @@ final class DriveFolder {
     description:
         "Reads a Word document in this folder's files as text, in light "
         'Markdown: at most maxChars characters from offset, with the '
-        "document's length in characters. To read on, call again with a "
-        'later offset. When you answer from only part of a document, tell '
+        "document's length in characters and its fingerprint. To read on, "
+        'call again with a later offset. If a later read gives a different '
+        'fingerprint, the document has changed since: start again from '
+        'offset 0. When you answer from only part of a document, tell '
         'the user how far you read. Give the name as list_folder shows it '
         'but without ".docx": for "Site report.docx", give "Site report". '
         'It keeps headings, lists, tables, footnotes and text boxes. A part '
@@ -110,7 +112,8 @@ final class DriveFolder {
           minLength: const VouchedNumber.constant(1),
           maxLength: const VouchedNumber.constant(250),
         ),
-        description: 'The document\'s name as list_folder shows it, without '
+        description:
+            'The document\'s name as list_folder shows it, without '
             '".docx".',
       ),
       Field.orDefault(

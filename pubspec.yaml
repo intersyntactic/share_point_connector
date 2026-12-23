@@ -10,7 +10,10 @@ environment:
 workspace:
   - packages/reading
 
-# Until is_flight_rules 0.32.1 is published: flight-rules-04's r4-docx-0.32.1 branch.
+# Until is_flight_rules 0.32.1 is published:
+# https://github.com/intersyntactic/flight_rules/pull/61 at f1396aa.
 dependency_overrides:
   is_flight_rules:
-    path: ../flight_rules-r4-docx
+    git:
+      url: https://github.com/intersyntactic/flight_rules
+      ref: f1396aa

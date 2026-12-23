@@ -172,6 +172,31 @@ void main() {
       expect(reaches('01FOLDER/children'), isFalse);
     });
 
+    test('answers only a fetch that reads Word text: a plain fetch at the '
+        "same path isn't granted", () {
+      final fetch = _fetch({'name': 'Site report'});
+      expect(
+        _rules(grant).fetchGrantFor(
+          fetch.origin,
+          fetch.path,
+          GoesAsAccount(fetch.account!),
+          pooled: const {},
+          at: null,
+        ),
+        isNull,
+      );
+    });
+
+    test('tells the model to start again when the fingerprint changes', () {
+      expect(
+        _tool.description,
+        contains(
+          'If a later read gives a different fingerprint, the document has '
+          'changed since: start again from offset 0.',
+        ),
+      );
+    });
+
     test('lets a fetch that reads no text keep nothing of a document', () {
       // A fetch for the bytes is refused by the row's keeps.
       expect(grant.keeps.pairsWith(BodyToKeep.bytes), isFalse);

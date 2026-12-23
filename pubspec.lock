@@ -196,9 +196,11 @@ packages:
   is_flight_rules:
     dependency: "direct overridden"
     description:
-      path: "../flight_rules-r4-docx"
-      relative: true
-    source: path
+      path: "."
+      ref: f1396aa
+      resolved-ref: f1396aa63f324a5c95fb4c57584bdf54a31b8797
+      url: "https://github.com/intersyntactic/flight_rules"
+    source: git
     version: "0.32.1"
   is_model_vocabulary:
     dependency: transitive
