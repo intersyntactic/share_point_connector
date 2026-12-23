@@ -264,6 +264,38 @@ final class _Probe {
       );
     }
 
+    // The same file addressed by its item id, not by name: does
+    // conflictBehavior=fail protect it there too, or does Graph replace it?
+    final createdId = created.status == 201
+        ? switch (jsonDecode(utf8.decode(created.body))) {
+            {'id': final String id} => id,
+            _ => null,
+          }
+        : null;
+    if (createdId == null) {
+      _line(
+        'writer: PUT the file by its item id',
+        'no item id',
+        'an id',
+        fail: true,
+      );
+    } else {
+      final byId = await _send(
+        s.writer,
+        'PUT',
+        '$d/items/$createdId/content?$_createOnly',
+        body: second,
+        contentType: _docx,
+      );
+      final sha = await _contentSha(s.writer, d, s.folder, name);
+      _line(
+        'writer: PUT the existing file by its item id with %40 create-only',
+        '${byId.status}, still the first body ${sha == _sha(first) ? 'yes' : 'NO'}',
+        'info (a 2xx and NO means only the by-name form is protected)',
+        info: true,
+      );
+    }
+
     if (again.status != 409) {
       // %40 isn't honoured. Try If-None-Match: * on a fresh name.
       final other = 'wall-probe-$stamp-inm.docx';
