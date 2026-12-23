@@ -194,13 +194,12 @@ packages:
     source: hosted
     version: "0.9.0"
   is_flight_rules:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
-      name: is_flight_rules
-      sha256: ecdb3eb46d1bb639f5fe9d6a2d51792e80e0012eae593bff84b7dcc0cd5c02bf
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.32.0"
+      path: "../flight_rules-r4-docx"
+      relative: true
+    source: path
+    version: "0.32.1"
   is_model_vocabulary:
     dependency: transitive
     description:
@@ -249,6 +248,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.13.1"
+  is_tool_expression_language:
+    dependency: transitive
+    description:
+      name: is_tool_expression_language
+      sha256: cbee5f5496a298e6238be0fc67bf3a811cc653fe81ff2be4e154a504901e5d46
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.3.0"
   is_tool_expression_vocabulary:
     dependency: transitive
     description:
@@ -277,18 +284,18 @@ packages:
     dependency: transitive
     description:
       name: is_web_address_vocabulary
-      sha256: "33a39162ed0973b2c44b7bedca3c84c1c5b7df0d029e30ecca063bd87d564f09"
+      sha256: "37f1f2be92bc367da70e8ac213db6d23fb6d0cc4b5e8760285a5536bc3e4fa6e"
       url: "https://pub.dev"
     source: hosted
-    version: "0.4.2"
+    version: "0.4.3"
   is_web_request_vocabulary:
     dependency: transitive
     description:
       name: is_web_request_vocabulary
-      sha256: "84255337c3641a8f1af5f21e1bf08fc2d3cba2a6dfebea9335011030e7623a0b"
+      sha256: d5466bd88f8098031545c6764950e418d97b23d86f3507fcbb64267dcc22216b
       url: "https://pub.dev"
     source: hosted
-    version: "0.13.0"
+    version: "0.13.1"
   lints:
     dependency: transitive
     description:

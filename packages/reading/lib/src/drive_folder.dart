@@ -8,6 +8,8 @@ import 'package:is_tool_expression_vocabulary/is_tool_expression_vocabulary.dart
         ListValue,
         Literal,
         LiteralValue,
+        ParameterName,
+        ParameterReference,
         RecordKey,
         RecordOf,
         RecordValue,
@@ -76,6 +78,103 @@ final class DriveFolder {
     actionInput: _fetchInput(_listingFetch),
   );
 
+  /// `read_docx` as a tool sent as data: one `fetch` of a Word document
+  /// in the folder, by name, as [account], keeping only a window of its
+  /// text, which the web request driver has the reader of [reader] cut.
+  /// The model gives the name without `.docx`, which the path adds, so only
+  /// a Word document can be addressed. `maxChars` is [byDefault] unasked and
+  /// [atMost] at most, both shown in the schema. Its path is one
+  /// [wordTextGrant] matches.
+  OneActionTool readDocxTool({
+    required DocxModuleVersion reader,
+    int byDefault = readDocxByDefault,
+    int atMost = readDocxAtMost,
+  }) => OneActionTool.of(
+    name: ToolName.of('read_docx'),
+    description:
+        "Reads a Word document in this folder's files as text, in light "
+        'Markdown: at most maxChars characters from offset, with the '
+        "document's length in characters. To read on, call again with a "
+        'later offset. When you answer from only part of a document, tell '
+        'the user how far you read. Give the name as list_folder shows it '
+        'but without ".docx": for "Site report.docx", give "Site report". '
+        'It keeps headings, lists, tables, footnotes and text boxes. A part '
+        'it cannot show as words is marked where it sits, such as a comment, '
+        'an equation, a chart, an image or a tracked change. Their content '
+        'is not included, and a header or footer is not read, so say so '
+        'when an answer might depend on one.',
+    input: Input.fields3(
+      Field(
+        const VouchedText.constant('name'),
+        Schema.string(
+          minLength: const VouchedNumber.constant(1),
+          maxLength: const VouchedNumber.constant(250),
+        ),
+        description: 'The document\'s name as list_folder shows it, without '
+            '".docx".',
+      ),
+      Field.orDefault(
+        const VouchedText.constant('offset'),
+        Schema.integer(minimum: const VouchedNumber.constant(0)),
+        0,
+        description: 'Where in the text to start, in characters.',
+      ),
+      Field.orDefault(
+        const VouchedText.constant('maxChars'),
+        Schema.integer(
+          minimum: const VouchedNumber.constant(1),
+          maximum: _hostWrote(atMost),
+        ),
+        byDefault,
+        description: 'The most characters to read.',
+      ),
+      (String name, int offset, int maxChars) => (),
+    ),
+    action: ActionName.parse(ActionCase.fetch.wire)!,
+    actionInput: RecordOf(
+      entries: {
+        RecordKey.of('origin'): _literal(encodeOrigin(_graph)),
+        RecordKey.of('path'): RecordOf(
+          entries: {
+            RecordKey.of('template'): _literal(_documentPath),
+            RecordKey.of('fills'): RecordOf(
+              entries: {RecordKey.of('name'): _parameter('name')},
+            ),
+          },
+        ),
+        RecordKey.of('account'): _literal(encodeAccount(account)),
+        RecordKey.of('keep'): _literal(encodeBodyToKeep(BodyToKeep.none)),
+        RecordKey.of('readAs'): RecordOf(
+          entries: {
+            RecordKey.of('offset'): _parameter('offset'),
+            RecordKey.of('maxChars'): _parameter('maxChars'),
+            RecordKey.of('readerVersion'): _literal(reader.value),
+          },
+        ),
+      },
+    ),
+  );
+
+  /// The grant [readDocxTool] needs: a Word document in the folder by name,
+  /// as [account], keeping a window of at most [atMost] characters of its
+  /// text, cut by the reader of [reader]. Its `keeps`, which a fetch that
+  /// reads no text would get, is a JSON field no Word document has, so such
+  /// a fetch keeps nothing: a fetch for bytes is refused, and one for text
+  /// gets a zip, which isn't text.
+  GrantToFetch wordTextGrant({
+    required DocxModuleVersion reader,
+    int atMost = readDocxAtMost,
+  }) => GrantToFetch(
+    FromPathsMatching.of(_graph, [PathPattern.parse(_documentPath)!])!,
+    GoesAsAccount(account),
+    keeps: KeepsJsonFields(_keptOfNoDocument, keepsWhetherMorePages: false),
+    readsWordText: ReadsWordText.upTo(atMost, readerVersion: reader)!,
+  );
+
+  /// A Word document in the folder, `{name}.docx`, as both [readDocxTool]'s
+  /// path template and [wordTextGrant]'s pattern, so the two can't drift.
+  String get _documentPath => '$_folderPath:/{name}.docx:/content';
+
   WebFetch get _listingFetch => WebFetch(
     _graph,
     path: _listingRequest,
@@ -123,6 +222,27 @@ Expression _literal(Object? json) => switch (Value.fromJson(
   final LiteralValue value => Literal(value),
   ListValue() || RecordValue() => throw StateError('$json is not a literal'),
 };
+
+/// [name], one of the tool's own fields, as a reference to the call's value.
+Expression _parameter(String name) =>
+    ParameterReference(parameter: ParameterName.of(name));
+
+/// [bound], which whoever hosts the tool set, as a bound a refusal may
+/// repeat: the model wrote none of it.
+VouchedNumber _hostWrote(int bound) =>
+    VouchedJsonValue.notWrittenBySender(JsonValue.parse(bound))
+        .asVouchedInteger();
+
+/// How many characters `read_docx` reads when the model doesn't say:
+/// about 5,000 tokens, a few pages of a report.
+const readDocxByDefault = 20000;
+
+/// The most characters one `read_docx` call may ask for.
+const readDocxAtMost = 100000;
+
+/// What a fetch that reads no Word text keeps under [DriveFolder.wordTextGrant]:
+/// one field no Word document has, since a .docx is a zip and never JSON.
+final _keptOfNoDocument = _fields({'wordTextOnly': const KeptScalar()});
 
 final _select = QueryOptionName.parse(r'$select')!;
 
