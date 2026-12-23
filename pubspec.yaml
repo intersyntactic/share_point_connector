@@ -9,11 +9,3 @@ environment:
 
 workspace:
   - packages/reading
-
-# Until is_flight_rules 0.32.1 is published:
-# https://github.com/intersyntactic/flight_rules/pull/61 at f1396aa.
-dependency_overrides:
-  is_flight_rules:
-    git:
-      url: https://github.com/intersyntactic/flight_rules
-      ref: f1396aa
