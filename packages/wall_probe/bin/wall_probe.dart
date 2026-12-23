@@ -238,7 +238,7 @@ final class _Probe {
     // requiring the bare word; the file's sha256 shows whether it changed.
     for (final (label, query) in [
       ('a comma list `fail,fail`', '$_createOnly,fail'),
-      ('a comma list spelled `fail%2Cfail`', '${_createOnly}%2Cfail'),
+      ('a comma list spelled `fail%2Cfail`', '$_createOnly%2Cfail'),
       (
         'the option twice, `fail` then `replace`',
         '$_createOnly&%40microsoft.graph.conflictBehavior=replace',
