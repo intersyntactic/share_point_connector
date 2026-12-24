@@ -5,6 +5,7 @@ import 'package:is_tool_definition_vocabulary/is_tool_definition_vocabulary.dart
 import 'package:is_tool_expression_vocabulary/is_tool_expression_vocabulary.dart'
     show
         Expression,
+        ListOf,
         ListValue,
         Literal,
         LiteralValue,
@@ -41,17 +42,24 @@ final class GraphId {
 final _graphId = RegExp(r'^[A-Za-z0-9!_-]+$');
 
 /// One folder in a SharePoint or OneDrive drive, named by its Graph ids as
-/// configured, and read as [account].
+/// configured, read and written as [account], whose files Graph serves
+/// from [filesServedFrom].
 final class DriveFolder {
   const DriveFolder({
     required this.drive,
     required this.folder,
     required this.account,
+    required this.filesServedFrom,
   });
 
   final GraphId drive;
   final GraphId folder;
   final Account account;
+
+  /// The site Graph redirects a file's download to: the tenant's
+  /// `https://<tenant>.sharepoint.com`, or `-my.sharepoint.com` for a
+  /// OneDrive.
+  final HttpsOrigin filesServedFrom;
 
   /// The grant [listingTool] needs and nothing more: the
   /// folder's listing with a `$select` of the shown fields, as [account],
@@ -78,110 +86,127 @@ final class DriveFolder {
     actionInput: _fetchInput(_listingFetch),
   );
 
-  /// `read_docx` as a tool sent as data: one `fetch` of a Word document
-  /// in the folder, by name, as [account], keeping only a window of its
-  /// text, which the web request driver has the reader of [reader] cut.
-  /// The model gives the name without `.docx`, which the path adds, so only
-  /// a Word document can be addressed. `maxChars` is [byDefault] unasked and
-  /// [atMost] at most, both shown in the schema. Its path is one
-  /// [wordTextGrant] matches.
-  OneActionTool readDocxTool({
-    required DocxModuleVersion reader,
-    int byDefault = readDocxByDefault,
-    int atMost = readDocxAtMost,
-  }) => OneActionTool.of(
-    name: ToolName.of('read_docx'),
+  /// The grant [fetchFileTool] needs: a [kind] file in the folder by name,
+  /// as [account], saved by the web request driver to a file named by its
+  /// sha256, of at most [mostBytes]. Its `keeps` is a JSON field no such
+  /// file has: a save keeps nothing of the body, and flight rules refuse a
+  /// plain fetch this row covers, so this keeps nothing even if one got by.
+  GrantToFetch fileFetchGrant(FileKind kind, {int mostBytes = fileAtMost}) =>
+      GrantToFetch(
+        FromPathsMatching.of(_graph, [PathPattern.parse(_filePath(kind))!])!,
+        GoesAsAccount(account),
+        keeps: KeepsJsonFields(_keptOfNoFile, keepsWhetherMorePages: false),
+        savesToFile: SavesBodyToFile.upTo(mostBytes)!,
+      );
+
+  /// The redirect [fileFetchGrant]'s fetches need: Graph answers a file's
+  /// `content` with a 302 to a signed download on [filesServedFrom], which
+  /// is fetched once, with no account.
+  RedirectsTo get fileRedirect => RedirectsTo.of([filesServedFrom])!;
+
+  /// `fetch_file` as a tool sent as data: one `fetch` of a [kind] file in
+  /// the folder, by name, as [account], whose body the web request driver
+  /// saves to a file the model never reads. The model gives the name
+  /// without the extension, which the path adds, so only a [kind] file can
+  /// be addressed. Its path is one [fileFetchGrant] matches.
+  OneActionTool fetchFileTool(FileKind kind) => OneActionTool.of(
+    name: ToolName.of('fetch_file'),
     description:
-        "Reads a Word document in this folder's files as text, in light "
-        'Markdown: at most maxChars characters from offset, with the '
-        "document's length in characters and its fingerprint. To read on, "
-        'call again with a later offset. If a later read gives a different '
-        'fingerprint, the document has changed since: start again from '
-        'offset 0. When you answer from only part of a document, tell '
-        'the user how far you read. Give the name as list_folder shows it '
-        'but without ".docx": for "Site report.docx", give "Site report". '
-        'It keeps headings, lists, tables, footnotes and text boxes. A part '
-        'it cannot show as words is marked where it sits, such as a comment, '
-        'an equation, a chart, an image or a tracked change. Their content '
-        'is not included, and a header or footer is not read, so say so '
-        'when an answer might depend on one. '
-        r'A backslash before an ASCII punctuation character, as in \# or \[, '
-        r"marks that character as the document's own text rather than Markdown "
-        r"or one of the reader's markers, so \\ is one backslash; any other "
-        r"backslash is just a backslash, and escaping doesn't make **, __, a "
-        r'backtick or [text](link) writable.',
-    input: Input.fields3(
-      Field(
-        const VouchedText.constant('name'),
-        Schema.string(
-          minLength: const VouchedNumber.constant(1),
-          maxLength: const VouchedNumber.constant(250),
-        ),
-        description:
-            'The document\'s name as list_folder shows it, without '
-            '".docx".',
-      ),
-      Field.orDefault(
-        const VouchedText.constant('offset'),
-        Schema.integer(minimum: const VouchedNumber.constant(0)),
-        0,
-        description: 'Where in the text to start, in characters.',
-      ),
-      Field.orDefault(
-        const VouchedText.constant('maxChars'),
-        Schema.integer(
-          minimum: const VouchedNumber.constant(1),
-          maximum: _hostWrote(atMost),
-        ),
-        byDefault,
-        description: 'The most characters to read.',
-      ),
-      (String name, int offset, int maxChars) => (),
-    ),
+        "Fetches a ${kind.described} from this folder's files and keeps it "
+        'for other tools to read: it answers with the kept file\'s sha256, '
+        'its size in bytes and its type, never its contents. Give the sha256 '
+        'to a tool that reads ${kind.described}s. Give the name as '
+        'list_folder shows it but without ".${kind.extension}": for "Site '
+        'report.${kind.extension}", give "Site report".',
+    input: Input.field(_nameField(kind)),
     action: ActionName.parse(ActionCase.fetch.wire)!,
     actionInput: RecordOf(
       entries: {
         RecordKey.of('origin'): _literal(encodeOrigin(_graph)),
-        RecordKey.of('path'): RecordOf(
-          entries: {
-            RecordKey.of('template'): _literal(_documentPath),
-            RecordKey.of('fills'): RecordOf(
-              entries: {RecordKey.of('name'): _parameter('name')},
-            ),
-          },
-        ),
+        RecordKey.of('path'): _filledPath(_filePath(kind)),
         RecordKey.of('account'): _literal(encodeAccount(account)),
         RecordKey.of('keep'): _literal(encodeBodyToKeep(BodyToKeep.none)),
-        RecordKey.of('readAs'): RecordOf(
-          entries: {
-            RecordKey.of('offset'): _parameter('offset'),
-            RecordKey.of('maxChars'): _parameter('maxChars'),
-            RecordKey.of('readerVersion'): _literal(reader.value),
-          },
-        ),
+        RecordKey.of('keepTo'): _literal(encodeFileByHash(const FileByHash())),
       },
     ),
   );
 
-  /// The grant [readDocxTool] needs: a Word document in the folder by name,
-  /// as [account], keeping a window of at most [atMost] characters of its
-  /// text, cut by the reader of [reader]. Its `keeps`, which a fetch that
-  /// reads no text would get, is a JSON field no Word document has, so such
-  /// a fetch keeps nothing: a fetch for bytes is refused, and one for text
-  /// gets a zip, which isn't text.
-  GrantToFetch wordTextGrant({
-    required DocxModuleVersion reader,
-    int atMost = readDocxAtMost,
-  }) => GrantToFetch(
-    FromPathsMatching.of(_graph, [PathPattern.parse(_documentPath)!])!,
-    GoesAsAccount(account),
-    keeps: KeepsJsonFields(_keptOfNoDocument, keepsWhetherMorePages: false),
-    readsWordText: ReadsWordText.upTo(atMost, readerVersion: reader)!,
+  /// The grant [putFileTool] needs: a PUT of a built file of at most
+  /// [mostBytes] to a new [kind] file in the folder, by name, as [account],
+  /// which Graph refuses where a file of that name already is. Only the
+  /// new file's name, size and link come back: Graph's answer also carries
+  /// a download link that needs no sign-in.
+  GrantToCreateFromBuiltFile fileCreateGrant(
+    FileKind kind, {
+    int mostBytes = fileAtMost,
+  }) => GrantToCreateFromBuiltFile.of(
+    origin: _graph,
+    patterns: [PathPattern.parse(_filePath(kind))!],
+    account: account,
+    sendsBuiltFile: SendsBuiltFile.upTo(mostBytes)!,
+    keeps: KeepsJsonFields(_keptOfCreated),
+    refusesOverwriteBy: _refusesOverwrite,
+  )!;
+
+  /// `put_file` as a tool sent as data: one PUT, as [account], of a file a
+  /// program built, named by its sha256, to a new [kind] file in the
+  /// folder. The path carries Graph's create-only option, so a file of that
+  /// name is never replaced. The body names a built file, never a fetched
+  /// one, so a fetched file can't be sent. Its path is one
+  /// [fileCreateGrant] matches.
+  OneActionTool putFileTool(FileKind kind) => OneActionTool.of(
+    name: ToolName.of('put_file'),
+    description:
+        "Saves a ${kind.described} a tool built into this folder's files, "
+        'as a new file: give the sha256 the building tool answered with, '
+        'and the name without ".${kind.extension}". It never replaces a '
+        'file: if one of that name is already there, it is refused, so '
+        'choose another name. It answers with the new file\'s name, size '
+        'and link.',
+    input: Input.fields2(
+      Field(
+        const VouchedText.constant('sha256'),
+        Schema.string(
+          minLength: const VouchedNumber.constant(64),
+          maxLength: const VouchedNumber.constant(64),
+        ),
+        description:
+            'The built file\'s sha256, in lower-case hex, as the tool that '
+            'built it answered.',
+      ),
+      _nameField(kind),
+      (String sha256, String name) => (),
+    ),
+    action: ActionName.parse(ActionCase.makeWebRequests.wire)!,
+    actionInput: ListOf(
+      items: [
+        RecordOf(
+          entries: {
+            RecordKey.of('origin'): _literal(encodeOrigin(_graph)),
+            RecordKey.of('method'): _literal(encodeMethod(Method.put)),
+            RecordKey.of('path'): _filledPath(
+              '${_filePath(kind)}?$_createOnlyQuery',
+            ),
+            RecordKey.of('account'): _literal(encodeAccount(account)),
+            RecordKey.of('body'): RecordOf(
+              entries: {
+                RecordKey.of('builtFile'): _parameter('sha256'),
+                RecordKey.of('contentType'): _literal(
+                  encodeContentType(kind.contentType),
+                ),
+              },
+            ),
+            RecordKey.of('keep'): _literal(encodeBodyToKeep(BodyToKeep.text)),
+          },
+        ),
+      ],
+    ),
   );
 
-  /// A Word document in the folder, `{name}.docx`, as both [readDocxTool]'s
-  /// path template and [wordTextGrant]'s pattern, so the two can't drift.
-  String get _documentPath => '$_folderPath:/{name}.docx:/content';
+  /// A [kind] file in the folder, `{name}.<extension>`, as both the tools'
+  /// path template and the grants' pattern, so the two can't drift.
+  String _filePath(FileKind kind) =>
+      '$_folderPath:/{name}.${kind.extension}:/content';
 
   WebFetch get _listingFetch => WebFetch(
     _graph,
@@ -235,22 +260,83 @@ Expression _literal(Object? json) => switch (Value.fromJson(
 Expression _parameter(String name) =>
     ParameterReference(parameter: ParameterName.of(name));
 
-/// [bound], which whoever hosts the tool set, as a bound a refusal may
-/// repeat: the model wrote none of it.
-VouchedNumber _hostWrote(int bound) =>
-    VouchedJsonValue.notWrittenBySender(JsonValue.parse(bound))
-        .asVouchedInteger();
+/// The `name` field of a tool addressing a [kind] file: its name without
+/// the extension, which the path adds.
+Field<String> _nameField(FileKind kind) => Field(
+  const VouchedText.constant('name'),
+  Schema.string(
+    minLength: const VouchedNumber.constant(1),
+    maxLength: const VouchedNumber.constant(250),
+  ),
+  description:
+      'The file\'s name as list_folder shows it, without '
+      '".${kind.extension}".',
+);
 
-/// How many characters `read_docx` reads when the model doesn't say:
-/// about 5,000 tokens, a few pages of a report.
-const readDocxByDefault = 20000;
+/// [template] filled with the tool's `name`, as a path a web request
+/// reads: each fill is one segment, encoded there.
+Expression _filledPath(String template) => RecordOf(
+  entries: {
+    RecordKey.of('template'): _literal(template),
+    RecordKey.of('fills'): RecordOf(
+      entries: {RecordKey.of('name'): _parameter('name')},
+    ),
+  },
+);
 
-/// The most characters one `read_docx` call may ask for.
-const readDocxAtMost = 100000;
+/// A kind of file the folder's tools fetch and put, each pinned to its
+/// extension in the tools' paths and the grants' patterns.
+enum FileKind {
+  wordDocument(
+    'docx',
+    'Word document',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  );
 
-/// What a fetch that reads no Word text keeps under [DriveFolder.wordTextGrant]:
-/// one field no Word document has, since a .docx is a zip and never JSON.
-final _keptOfNoDocument = _fields({'wordTextOnly': const KeptScalar()});
+  const FileKind(this.extension, this.described, this._contentType);
+
+  /// The extension, without its dot.
+  final String extension;
+
+  /// What the model is told the file is.
+  final String described;
+
+  final String _contentType;
+
+  ContentType get contentType => ContentType.parse(_contentType)!;
+}
+
+/// The most bytes `fetch_file` saves and `put_file` sends by default.
+const fileAtMost = 8 * 1024 * 1024;
+
+/// What a fetch that saves no file keeps under [DriveFolder.fileFetchGrant]:
+/// one field no file the tools address has, since none is JSON.
+final _keptOfNoFile = _fields({'savedToFileOnly': const KeptScalar()});
+
+/// What of Graph's answer to a PUT reaches the model. Graph also sends
+/// `@microsoft.graph.downloadUrl`, which anyone holding it can download
+/// the file from.
+final _keptOfCreated = _fields({
+  'name': const KeptScalar(),
+  'size': const KeptScalar(),
+  'webUrl': const KeptScalar(),
+});
+
+final _conflictBehavior = QueryOptionName.parse(
+  '@microsoft.graph.conflictBehavior',
+)!;
+
+/// Graph's word for refusing a write where a file already is.
+const _refuseWord = 'fail';
+
+final _refusesOverwrite = RefusesOverwriteBy.of(
+  _conflictBehavior,
+  _refuseWord,
+)!;
+
+/// [_refusesOverwrite] as `put_file`'s query, spelled as the grant's pin
+/// matches it.
+const _createOnlyQuery = '%40microsoft.graph.conflictBehavior=$_refuseWord';
 
 final _select = QueryOptionName.parse(r'$select')!;
 

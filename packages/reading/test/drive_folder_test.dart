@@ -101,6 +101,9 @@ final _files = DriveFolder(
   drive: GraphId.parse('b!drive_1')!,
   folder: GraphId.parse('01FOLDER')!,
   account: Account.parse('cam-graph')!,
+  filesServedFrom: HttpsOrigin.of(
+    Origin.parse('https://enspyrco.sharepoint.com')!,
+  )!,
 );
 
 /// The folder [folder] on [_files]' drive, read as [account].
@@ -109,6 +112,7 @@ DriveFolder _filesIn(String folder, {String account = 'cam-graph'}) =>
       drive: _files.drive,
       folder: GraphId.parse(folder)!,
       account: Account.parse(account)!,
+      filesServedFrom: _files.filesServedFrom,
     );
 
 /// A world whose rules hold [grant], by default [_files]' listing grant.
