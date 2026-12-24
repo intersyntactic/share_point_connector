@@ -6,15 +6,27 @@ which has no relay: nothing reaches it from outside. Every request it makes
 is an action the airlock decides, outbound to Microsoft Graph.
 
 The tools for one Microsoft 365 folder, each sent as data, with the
-grant that lets it fetch exactly what it needs and nothing else. A folder
+grant that lets it reach exactly what it needs and nothing else. A folder
 can be in a SharePoint library or in OneDrive, which is SharePoint
 underneath. A tool here is an is_tool_definition_vocabulary
 `OneActionTool`: its one action is proposed for the flight director to
 decide, and nothing in this package fetches or runs anything.
 
-So far that is `list_folder`. Reading and writing Word documents come next,
-as tools of the same kind, with the document's text read and built by the
-web request driver rather than by code here.
+Three tools, for one kind of file so far, Word documents:
+
+- `list_folder` lists the folder;
+- `fetch_file` fetches a `.docx` by name into a file the web request driver
+  keeps, named by its sha256, and answers with that hash, the size and the
+  type, never the bytes;
+- `put_file` sends a file a program built, by its sha256, as a new `.docx`
+  in the folder. Its path carries Graph's
+  `@microsoft.graph.conflictBehavior=fail`, so it never replaces a file.
+
+Reading and writing a document's text are is_docx_tools programs that run on
+those files. The model chains them: `fetch_file` answers a hash that a
+reading tool takes, and a writing tool answers a hash that `put_file` takes.
+A `put_file` body names a built file, so there is no way to send on a
+fetched one.
 
 ## The listing as a tool sent as data
 
@@ -28,12 +40,23 @@ from the same ids, and the tests check that the tool's path is one its grant
 matches.
 
 ```sh
-dart run is_share_point_reading:listing_rules <drive> <folder> <account> <row>
+dart run is_share_point_reading:folder_rules <drive> <folder> <account> <files-served-from> <row>
 ```
 
-prints the two for is_flight_rules: `givenTools` for a trajectory's makeup,
-and `rules`, one `MayFetch` row of the live rules table named `<row>` and
-covering any trajectory.
+prints what is_flight_rules needs for all three, from the same ids:
+`givenTools` for a trajectory's makeup, and `rules`, four rows of the live
+rules table covering any trajectory:
+
+- `<row>-list`, a `MayFetch` of the listing;
+- `<row>-fetch`, a `MayFetch` of `{name}.docx` that saves to a file
+  (`savesToFile`) and keeps nothing;
+- `<row>-redirect`, a `MayFollowRedirect` to `<files-served-from>`, the
+  tenant's `https://<tenant>.sharepoint.com`. Graph answers a file's
+  `content` with a 302 there, to a signed download fetched with no account;
+- `<row>-put`, a `MayCreateFromBuiltFile` of `{name}.docx`, pinned to
+  `conflictBehavior=fail`, keeping only the new file's `name`, `size` and
+  `webUrl`. Graph's answer also carries a `downloadUrl` that needs no
+  sign-in.
 
 ## Tests
 

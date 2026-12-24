@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.7.0
+
+Breaking:
+
+- `read_docx`, `readDocxTool` and `wordTextGrant` are gone, with
+  `readDocxByDefault` and `readDocxAtMost`. A document's text is read by an
+  is_docx_tools program from a fetched file, never by a fetch.
+- `DriveFolder` takes `filesServedFrom`, the tenant's https site that Graph
+  redirects a file's download to.
+- `bin/listing_rules` is `bin/folder_rules`. It takes the tenant's site
+  and prints all three tools and four rows: the listing, the fetch to a
+  file, the redirect and the create.
+- On is_web_request_vocabulary ^0.14.0, is_flight_rules ^0.33.0,
+  is_action_vocabulary ^0.4.1 and is_web_address_vocabulary ^0.4.5. A name
+  holding `?` or `#` is now refused by both tools, since a server that
+  decoded `%3F` first would start the query inside the name.
+
+Added:
+
+- `FileKind`, a kind of file the tools address, pinned to its extension:
+  `wordDocument` (`.docx`) so far.
+- `fetchFileTool` (`fetch_file`) and `fileFetchGrant`: a GET of
+  `{name}.<extension>` in the folder, saved to a file named by its sha256,
+  of at most `fileAtMost` bytes by default. The grant keeps nothing.
+  `fileRedirect` is the one redirect it follows, to `filesServedFrom`.
+- `putFileTool` (`put_file`) and `fileCreateGrant`: a PUT of a built file
+  by its sha256 to `{name}.<extension>`, carrying
+  `@microsoft.graph.conflictBehavior=fail` so a file is never replaced,
+  keeping only the new file's `name`, `size` and `webUrl`.
+
 ## 0.6.0
 
 Breaking:
