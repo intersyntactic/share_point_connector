@@ -1,6 +1,6 @@
 name: share_point_connector
 description: >
-  The workspace of SharePoint's connector: is_share_point_reading, resolved
+  The workspace of SharePoint's connector: is_share_point_file_tools, resolved
   into one lock.
 publish_to: none
 
@@ -8,4 +8,4 @@ environment:
   sdk: ^3.14.0
 
 workspace:
-  - packages/reading
+  - packages/file_tools

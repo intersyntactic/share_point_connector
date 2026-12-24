@@ -4,6 +4,11 @@
 
 Breaking:
 
+- The package is `is_share_point_file_tools`, in place of
+  `is_share_point_reading`, which is retired with no re-export: it now
+  writes files too. Its library is
+  `package:is_share_point_file_tools/is_share_point_file_tools.dart`, in
+  `packages/file_tools`.
 - `read_docx`, `readDocxTool` and `wordTextGrant` are gone, with
   `readDocxByDefault` and `readDocxAtMost`. A document's text is read by an
   is_docx_tools program from a fetched file, never by a fetch.

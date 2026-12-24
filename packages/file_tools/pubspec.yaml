@@ -1,4 +1,4 @@
-name: is_share_point_reading
+name: is_share_point_file_tools
 description: >-
   The tools for one Microsoft 365 folder, sent as data, with the grants
   that let them list it, fetch a file into a file named by its hash, and create one

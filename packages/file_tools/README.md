@@ -1,4 +1,4 @@
-# is_share_point_reading
+# is_share_point_file_tools
 
 The acting half of SharePoint's connector
 ([share_point_connector](https://github.com/intersyntactic/share_point_connector)),
@@ -40,7 +40,7 @@ from the same ids, and the tests check that the tool's path is one its grant
 matches.
 
 ```sh
-dart run is_share_point_reading:folder_rules <drive> <folder> <account> <files-served-from> <row>
+dart run is_share_point_file_tools:folder_rules <drive> <folder> <account> <files-served-from> <row>
 ```
 
 prints what is_flight_rules needs for all three, from the same ids:

@@ -3,7 +3,7 @@
 /// file, follow Graph's redirect to the signed download, and create a
 /// document from a built file, all from the same ids:
 ///
-///     dart run is_share_point_reading:folder_rules <drive> <folder> <account> <files-served-from> <row>
+///     dart run is_share_point_file_tools:folder_rules <drive> <folder> <account> <files-served-from> <row>
 ///
 /// `<files-served-from>` is the tenant's site, such as
 /// `https://contoso.sharepoint.com`. `givenTools` goes in a trajectory's
@@ -19,7 +19,7 @@ import 'dart:io';
 import 'package:is_account_vocabulary/is_account_vocabulary.dart';
 import 'package:is_flight_rules/is_flight_rules.dart';
 import 'package:is_node_vocabulary/is_node_vocabulary.dart' show RuleName;
-import 'package:is_share_point_reading/is_share_point_reading.dart';
+import 'package:is_share_point_file_tools/is_share_point_file_tools.dart';
 import 'package:is_web_address_vocabulary/is_web_address_vocabulary.dart';
 
 void main(List<String> args) {

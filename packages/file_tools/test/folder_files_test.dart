@@ -8,7 +8,7 @@ import 'package:is_model_vocabulary/is_model_vocabulary.dart';
 import 'package:is_node_vocabulary/is_node_vocabulary.dart'
     show PersonAccounts, RuleName;
 import 'package:is_node_vocabulary/testing.dart' show fixtureEntryId;
-import 'package:is_share_point_reading/is_share_point_reading.dart';
+import 'package:is_share_point_file_tools/is_share_point_file_tools.dart';
 import 'package:is_tool_definition_vocabulary/is_tool_definition_vocabulary.dart';
 import 'package:is_tool_expression_language/is_tool_expression_language.dart';
 import 'package:is_trajectory_os_user_vocabulary/is_trajectory_os_user_vocabulary.dart'
