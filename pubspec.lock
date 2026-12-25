@@ -162,13 +162,12 @@ packages:
     source: hosted
     version: "0.2.0"
   is_action_vocabulary:
-    dependency: "direct overridden"
+    dependency: transitive
     description:
-      path: "."
-      ref: "build/0.4.1-r4.1"
-      resolved-ref: "9d26dad1ce5d2528280b5fb62e58a9e9695cd0b5"
-      url: "https://github.com/intersyntactic/action_vocabulary.git"
-    source: git
+      name: is_action_vocabulary
+      sha256: "77aa82330514d348a4087d6697edb21355370f1fa264c52da36428c523207ac2"
+      url: "https://pub.dev"
+    source: hosted
     version: "0.4.1"
   is_content_id:
     dependency: transitive
@@ -195,14 +194,13 @@ packages:
     source: hosted
     version: "0.9.0"
   is_flight_rules:
-    dependency: "direct overridden"
+    dependency: transitive
     description:
-      path: "."
-      ref: "r4-files-0.33.0"
-      resolved-ref: "2b2ab504d73c009dc8128fa0bbdf0631101e358d"
-      url: "https://github.com/intersyntactic/flight_rules.git"
-    source: git
-    version: "0.33.0"
+      name: is_flight_rules
+      sha256: "124e8a72ee0d2ba5c6008a706407a8ec9b8a7ab2aa3c2b2139d68c2ce0645f8a"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.33.1"
   is_model_vocabulary:
     dependency: transitive
     description:
@@ -231,10 +229,10 @@ packages:
     dependency: transitive
     description:
       name: is_program_request_vocabulary
-      sha256: e67a8050c5b1c5df6d3a4beeff2a85ed085614d9f865c2646e9793de8e93564a
+      sha256: "673d8cc5400d25559f854f8a00567f0ae1a3826861d472573a85128d00d8c87e"
       url: "https://pub.dev"
     source: hosted
-    version: "0.8.0"
+    version: "0.8.1"
   is_relative_path_vocabulary:
     dependency: transitive
     description:
@@ -247,10 +245,10 @@ packages:
     dependency: transitive
     description:
       name: is_tool_definition_vocabulary
-      sha256: "34d04fe9a9ea77d45b5ac5a680917f9e5eeae35560649e03cff0491289967146"
+      sha256: "64ed1ed8b55415147ae2430fbf22c72e74527bc11002e214a4af9f5e9adbf552"
       url: "https://pub.dev"
     source: hosted
-    version: "0.13.1"
+    version: "0.13.2"
   is_tool_expression_language:
     dependency: transitive
     description:
