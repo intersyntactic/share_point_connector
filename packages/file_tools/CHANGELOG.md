@@ -29,7 +29,10 @@ Added:
 - `fetchFileTool` (`fetch_file`) and `fileFetchGrant`: a GET of
   `{name}.<extension>` in the folder, saved to a file named by its sha256,
   of at most `fileAtMost` bytes by default. The grant keeps nothing.
-  `fileRedirect` is the one redirect it follows, to `filesServedFrom`.
+  `fileRedirect` is the redirect it needs, to `filesServedFrom`. A
+  `MayFollowRedirect` row isn't tied to one grant: flight_rules lends its
+  site to every fetch row covering the same trajectory that follows no
+  redirect of its own, so the row widens them all to that site.
 - `putFileTool` (`put_file`) and `fileCreateGrant`: a PUT of a built file
   by its sha256 to `{name}.<extension>`, carrying
   `@microsoft.graph.conflictBehavior=fail` so a file is never replaced,

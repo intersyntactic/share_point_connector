@@ -1,7 +1,7 @@
 name: share_point_connector
 description: >
-  The workspace of SharePoint's connector: is_share_point_file_tools, resolved
-  into one lock.
+  The workspace of SharePoint's connector: is_share_point_file_tools and
+  share_point_wall_probe, resolved into one lock.
 publish_to: none
 
 environment:
@@ -9,3 +9,4 @@ environment:
 
 workspace:
   - packages/file_tools
+  - packages/wall_probe

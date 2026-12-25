@@ -101,7 +101,9 @@ final class DriveFolder {
 
   /// The redirect [fileFetchGrant]'s fetches need: Graph answers a file's
   /// `content` with a 302 to a signed download on [filesServedFrom], which
-  /// is fetched once, with no account.
+  /// is fetched once, with no account. A row of it isn't tied to
+  /// [fileFetchGrant]: flight rules lend its site to every fetch row
+  /// covering the same trajectory that follows no redirect of its own.
   RedirectsTo get fileRedirect => RedirectsTo.of([filesServedFrom])!;
 
   /// `fetch_file` as a tool sent as data: one `fetch` of a [kind] file in

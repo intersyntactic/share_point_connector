@@ -52,7 +52,10 @@ rules table covering any trajectory:
   (`savesToFile`) and keeps nothing;
 - `<row>-redirect`, a `MayFollowRedirect` to `<files-served-from>`, the
   tenant's `https://<tenant>.sharepoint.com`. Graph answers a file's
-  `content` with a 302 there, to a signed download fetched with no account;
+  `content` with a 302 there, to a signed download fetched with no account.
+  flight_rules lends this site to every fetch row covering the same
+  trajectory that follows no redirect of its own, the listing included, so
+  give the row the narrowest `where` that holds `fetch_file`;
 - `<row>-put`, a `MayCreateFromBuiltFile` of `{name}.docx`, pinned to
   `conflictBehavior=fail`, keeping only the new file's `name`, `size` and
   `webUrl`. Graph's answer also carries a `downloadUrl` that needs no
