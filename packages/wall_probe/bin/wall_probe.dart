@@ -320,6 +320,8 @@ final class _Probe {
       ),
     ]) {
       await _overwriteAttempt(
+        d,
+        scratch,
         'writer: PUT the same name again with $label',
         '$at:/content?$query',
         at,
@@ -339,6 +341,8 @@ final class _Probe {
       );
     } else {
       await _overwriteAttempt(
+        d,
+        scratch,
         'writer: PUT the existing file by its item id with %40 create-only',
         '$d/items/$createdId/content?$_createOnly',
         at,
@@ -356,6 +360,8 @@ final class _Probe {
       ('`%23` after the name', '${Uri.encodeComponent(name)}%23x'),
     ]) {
       await _overwriteAttempt(
+        d,
+        scratch,
         'writer: PUT the existing name with $label, %40 create-only',
         '$d/items/$scratch:/$segment:/content?$_createOnly',
         at,
@@ -490,6 +496,8 @@ final class _Probe {
       info: true,
     );
     await _overwriteAttempt(
+      d,
+      scratch,
       'writer: PUT a/b/new.docx again, %40 create-only',
       '$file:/content?$_createOnly',
       file,
@@ -515,6 +523,8 @@ final class _Probe {
       stamp,
     );
     await _overwriteAttempt(
+      d,
+      scratch,
       'writer: PUT A/B/NEW.docx, the existing file in another case, '
           '%40 create-only',
       '${_at(d, scratch, ['A', 'B', 'NEW.docx'])}:/content?$_createOnly',
@@ -576,8 +586,11 @@ final class _Probe {
   }
 
   /// One create-only PUT to [url] that would replace the file at [at] if
-  /// it weren't refused: its status, and whether the file is unchanged.
+  /// it weren't refused: its status, what it created if anything, and
+  /// whether the file is unchanged.
   Future<void> _overwriteAttempt(
+    String d,
+    String scratch,
     String what,
     String url,
     String at,
@@ -590,7 +603,8 @@ final class _Probe {
     final after = await _contentSha(w, at);
     _line(
       what,
-      '${a.status}, file unchanged ${before != null && after == before ? 'yes' : 'NO'}',
+      '${a.status}${a.status == 201 ? await _whereCreated(d, a, scratch) : ''}, '
+      'file unchanged ${before != null && after == before ? 'yes' : 'NO'}',
       expected,
       info: true,
     );
