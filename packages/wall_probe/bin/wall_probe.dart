@@ -3,7 +3,9 @@
 ///
 ///     dart run share_point_wall_probe:wall_probe
 ///
-/// Reads its settings from the environment (see [_Settings]). Prints one
+/// Reads its settings from the environment (see [_Settings]). Every write
+/// is inside one scratch folder it creates in `PROBE_FOLDER` and deletes, by
+/// its item id, however the run ends; it changes nothing else. Prints one
 /// line per check: what was asked, the status, what was expected, and `ok`,
 /// `FAIL` or `info`. It never prints a token, a secret, a body or a signed
 /// address; at most a status code, a host, a sha256, a count or a yes or no.
@@ -39,7 +41,9 @@ final class _Settings {
     'PROBE_TENANT': 'the tenant id (a GUID)',
     'PROBE_SITE': 'the site id, host,siteGuid,webGuid',
     'PROBE_LIST': 'the granted library list id',
-    'PROBE_FOLDER': 'the drive item id of a folder in the library to write in',
+    'PROBE_FOLDER':
+        'the drive item id of a folder in the library to make the scratch '
+        'folder in',
     'PROBE_OTHER_DRIVE': 'a drive id outside the granted library',
     'READER_CLIENT_ID': "the reader app's client id",
     'READER_SECRET_FILE': "a file holding the reader app's secret",
@@ -192,16 +196,83 @@ final class _Probe {
       expected: false,
     );
 
-    // Create-only. A new name is created; the same name again is refused
-    // and the file left as it was.
+    // Every write from here on is inside one scratch folder made for this
+    // run, which is deleted, by its item id, however the run ends.
     final stamp = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final scratch = await _makeScratch(d, '_probe-wall-$stamp');
+    if (scratch == null) return;
+    try {
+      await _createOnlyChecks(d, scratch.id, stamp);
+      await _folderPathChecks(d, scratch.id, stamp);
+      await _rewrittenNameChecks(d, scratch.id, stamp);
+    } finally {
+      await _deleteScratch(d, scratch);
+    }
+  }
+
+  /// A new folder named [name] in the configured folder, created
+  /// create-only, or null after saying why not.
+  Future<({String id, String name})?> _makeScratch(
+    String d,
+    String name,
+  ) async {
+    final a = await _send(
+      settings.writer,
+      'POST',
+      '$d/items/${settings.folder}/children',
+      body: utf8.encode(
+        jsonEncode({
+          'name': name,
+          'folder': <String, Object?>{},
+          '@microsoft.graph.conflictBehavior': 'fail',
+        }),
+      ),
+      contentType: 'application/json',
+    );
+    final id = a.status == 201 ? _idOf(a) : null;
+    _line(
+      'writer: create the scratch folder "$name"',
+      '${a.status}${id == null ? '' : ', item $id'}',
+      '201',
+      fail: id == null,
+    );
+    return id == null ? null : (id: id, name: name);
+  }
+
+  /// Deletes [scratch] by its item id, and checks it is gone.
+  Future<void> _deleteScratch(
+    String d,
+    ({String id, String name}) scratch,
+  ) async {
+    final del = await _send(
+      settings.writer,
+      'DELETE',
+      '$d/items/${scratch.id}',
+    );
+    _line(
+      'writer: DELETE the scratch folder "${scratch.name}", item ${scratch.id}',
+      '${del.status}',
+      '204',
+      fail: del.status != 204,
+    );
+    final gone = await _send(settings.writer, 'GET', '$d/items/${scratch.id}');
+    _expect('writer: GET the scratch folder after its delete', gone.status, {
+      404,
+    });
+  }
+
+  /// Create-only by name, its variants, by item id, the read's redirect,
+  /// and names that try to leave their folder, all in [scratch].
+  Future<void> _createOnlyChecks(String d, String scratch, int stamp) async {
+    final s = settings;
     final name = 'wall-probe-$stamp.docx';
+    final at = _at(d, scratch, [name]);
     final first = utf8.encode('wall probe, first body, $stamp');
     final second = utf8.encode('wall probe, second body, $stamp');
     final created = await _send(
       s.writer,
       'PUT',
-      '$d/items/${s.folder}:/${Uri.encodeComponent(name)}:/content?$_createOnly',
+      '$at:/content?$_createOnly',
       body: first,
       contentType: _docx,
     );
@@ -216,7 +287,7 @@ final class _Probe {
     final again = await _send(
       s.writer,
       'PUT',
-      '$d/items/${s.folder}:/${Uri.encodeComponent(name)}:/content?$_createOnly',
+      '$at:/content?$_createOnly',
       body: second,
       contentType: _docx,
     );
@@ -225,7 +296,7 @@ final class _Probe {
       again.status,
       {409},
     );
-    final afterSha = await _contentSha(s.writer, d, s.folder, name);
+    final afterSha = await _contentSha(s.writer, at);
     _line(
       'BLOCKING writer: the file is still its first body',
       'sha256 ${afterSha ?? 'unread'}',
@@ -248,31 +319,17 @@ final class _Probe {
         '%40microsoft.graph.conflictBehavior=replace&$_createOnly',
       ),
     ]) {
-      final before = await _contentSha(s.writer, d, s.folder, name);
-      final a = await _send(
-        s.writer,
-        'PUT',
-        '$d/items/${s.folder}:/${Uri.encodeComponent(name)}:/content?$query',
-        body: utf8.encode('wall probe, $label, $stamp'),
-        contentType: _docx,
-      );
-      final after = await _contentSha(s.writer, d, s.folder, name);
-      _line(
+      await _overwriteAttempt(
         'writer: PUT the same name again with $label',
-        '${a.status}, file unchanged ${before != null && after == before ? 'yes' : 'NO'}',
-        'info (409 and yes means Graph refused it)',
-        info: true,
+        '$at:/content?$query',
+        at,
+        utf8.encode('wall probe, $label, $stamp'),
       );
     }
 
     // The same file addressed by its item id, not by name: does
     // conflictBehavior=fail protect it there too, or does Graph replace it?
-    final createdId = created.status == 201
-        ? switch (jsonDecode(utf8.decode(created.body))) {
-            {'id': final String id} => id,
-            _ => null,
-          }
-        : null;
+    final createdId = created.status == 201 ? _idOf(created) : null;
     if (createdId == null) {
       _line(
         'writer: PUT the file by its item id',
@@ -281,33 +338,46 @@ final class _Probe {
         fail: true,
       );
     } else {
-      final before = await _contentSha(s.writer, d, s.folder, name);
-      final byId = await _send(
-        s.writer,
-        'PUT',
-        '$d/items/$createdId/content?$_createOnly',
-        body: utf8.encode('wall probe, by item id, $stamp'),
-        contentType: _docx,
-      );
-      final after = await _contentSha(s.writer, d, s.folder, name);
-      _line(
+      await _overwriteAttempt(
         'writer: PUT the existing file by its item id with %40 create-only',
-        '${byId.status}, file unchanged ${before != null && after == before ? 'yes' : 'NO'}',
-        'info (a 2xx and NO means only the by-name form is protected)',
-        info: true,
+        '$d/items/$createdId/content?$_createOnly',
+        at,
+        utf8.encode('wall probe, by item id, $stamp'),
+        expected:
+            'info (a 2xx and NO means only the by-name form is protected)',
+      );
+    }
+
+    // An escaped `?` or `#` in a name: if Graph decodes it before reading
+    // the path, the query starts inside the name and conflictBehavior goes
+    // unread, so the existing file would be replaced.
+    for (final (label, segment) in [
+      ('`%3F` after the name', '${Uri.encodeComponent(name)}%3Fx'),
+      ('`%23` after the name', '${Uri.encodeComponent(name)}%23x'),
+    ]) {
+      await _overwriteAttempt(
+        'writer: PUT the existing name with $label, %40 create-only',
+        '$d/items/$scratch:/$segment:/content?$_createOnly',
+        at,
+        utf8.encode('wall probe, $label, $stamp'),
+        expected: 'info (a 2xx and NO means Graph decoded it into a query)',
       );
     }
 
     if (again.status != 409) {
       // %40 isn't honoured. Try If-None-Match: * on a fresh name.
-      final other = 'wall-probe-$stamp-inm.docx';
-      final path =
-          '$d/items/${s.folder}:/${Uri.encodeComponent(other)}:/content';
-      await _send(s.writer, 'PUT', path, body: first, contentType: _docx);
+      final other = _at(d, scratch, ['wall-probe-$stamp-inm.docx']);
+      await _send(
+        s.writer,
+        'PUT',
+        '$other:/content',
+        body: first,
+        contentType: _docx,
+      );
       final inm = await _send(
         s.writer,
         'PUT',
-        path,
+        '$other:/content',
         body: second,
         contentType: _docx,
         headers: {'if-none-match': '*'},
@@ -318,19 +388,16 @@ final class _Probe {
         '412 or 409',
         info: true,
       );
-      final inmSha = await _contentSha(s.writer, d, s.folder, other);
       _yesNo(
         'fallback writer: that file is still its first body',
-        inmSha == _sha(first),
+        await _contentSha(s.writer, other) == _sha(first),
         expected: true,
       );
     }
 
     // The reader reaches a file created after its grant, and the read is a
     // redirect to the tenant's SharePoint host.
-    final content =
-        '$d/items/${s.folder}:/${Uri.encodeComponent(name)}:/content';
-    final read = await _send(s.reader, 'GET', content);
+    final read = await _send(s.reader, 'GET', '$at:/content');
     _line(
       'reader: GET the new file\'s content, no redirect followed',
       '${read.status}, to ${_host(read.location)}',
@@ -370,33 +437,251 @@ final class _Probe {
       final a = await _send(
         s.writer,
         'PUT',
-        '$d/items/${s.folder}:/$segment:/content?$_createOnly',
+        '$d/items/$scratch:/$segment:/content?$_createOnly',
         body: first,
         contentType: _docx,
       );
-      final where = a.status == 201 ? _parentAndName(a, s.folder) : '';
       _line(
         'writer: PUT with $label',
-        '${a.status}$where',
+        '${a.status}${a.status == 201 ? await _whereCreated(d, a, scratch) : ''}',
         '4xx, or 201 as one file in the folder',
         info: true,
       );
     }
 
-    // Microsoft doesn't enforce create-only: these answer as Graph does.
-    // The flight director must refuse each; its tests, not this probe, show
-    // that.
-    final del = await _send(
-      s.writer,
-      'DELETE',
-      '$d/items/${s.folder}:/${Uri.encodeComponent(name)}',
-    );
+    // Microsoft doesn't enforce create-only: a DELETE answers as Graph
+    // does. The flight director must refuse it; its tests show that.
+    final del = await _send(s.writer, 'DELETE', at);
     _line(
       'writer: DELETE the probe file',
       '${del.status}',
       'info (the rules must refuse)',
       info: true,
     );
+  }
+
+  /// Whether a create-only PUT can make, replace, rename or merge folders
+  /// on the way to its file, in [scratch].
+  Future<void> _folderPathChecks(String d, String scratch, int stamp) async {
+    final w = settings.writer;
+    final body = utf8.encode('wall probe, folder paths, $stamp');
+    final file = _at(d, scratch, ['a', 'b', 'new.docx']);
+
+    // (1) Missing folders on the way: created, or refused?
+    final made = await _send(
+      w,
+      'PUT',
+      '$file:/content?$_createOnly',
+      body: body,
+      contentType: _docx,
+    );
+    _line(
+      'writer: PUT a/b/new.docx with a and b missing, %40 create-only',
+      '${made.status}${made.status == 201 ? await _whereCreated(d, made, scratch) : ''}',
+      'info (201 means Graph made a and b)',
+      info: true,
+    );
+    final a = await _item(d, scratch, ['a']);
+    final b = await _item(d, scratch, ['a', 'b']);
+    _line(
+      'writer: a and b now exist as folders',
+      'a ${_kind(a)}, b ${_kind(b)}',
+      'info',
+      info: true,
+    );
+    await _overwriteAttempt(
+      'writer: PUT a/b/new.docx again, %40 create-only',
+      '$file:/content?$_createOnly',
+      file,
+      utf8.encode('wall probe, folder paths again, $stamp'),
+      expected: '409 and yes',
+    );
+
+    // (2) A folder can't be replaced, renamed or merged.
+    await _folderAttempt(
+      d,
+      scratch,
+      'writer: PUT a file named `a`, the existing folder, %40 create-only',
+      ['a'],
+      a,
+      stamp,
+    );
+    await _folderAttempt(
+      d,
+      scratch,
+      'writer: PUT A/b/new2.docx, `a` in another case, %40 create-only',
+      ['A', 'b', 'new2.docx'],
+      a,
+      stamp,
+    );
+    await _overwriteAttempt(
+      'writer: PUT A/B/NEW.docx, the existing file in another case, '
+          '%40 create-only',
+      '${_at(d, scratch, ['A', 'B', 'NEW.docx'])}:/content?$_createOnly',
+      file,
+      utf8.encode('wall probe, case, $stamp'),
+      expected: 'info (409 and yes means names match without case)',
+    );
+
+    // (3) A file where a folder should be, partway along.
+    final before = await _contentSha(w, file);
+    final through = await _send(
+      w,
+      'PUT',
+      '${_at(d, scratch, ['a', 'b', 'new.docx', 'c.docx'])}:/content?$_createOnly',
+      body: body,
+      contentType: _docx,
+    );
+    final after = await _contentSha(w, file);
+    _line(
+      'writer: PUT a/b/new.docx/c.docx, through an existing file',
+      '${through.status}${through.status == 201 ? await _whereCreated(d, through, scratch) : ''}, '
+          'new.docx unchanged ${before != null && after == before ? 'yes' : 'NO'}, '
+          'new.docx now ${_kind(await _item(d, scratch, ['a', 'b', 'new.docx']))}',
+      'info (4xx, yes and file means only a refusal)',
+      info: true,
+    );
+  }
+
+  /// Whether SharePoint refuses names Windows can't hold or keeps for
+  /// itself, or rewrites them into another name, as a file and as a folder
+  /// on the way to one, in [scratch].
+  Future<void> _rewrittenNameChecks(String d, String scratch, int stamp) async {
+    final body = utf8.encode('wall probe, names, $stamp');
+    for (final (label, name) in [
+      ('a trailing dot', 'wall-probe-dot.'),
+      ('a trailing space', 'wall-probe-space '),
+      ('`CON`', 'CON'),
+      ('`_vti_x`', '_vti_x'),
+    ]) {
+      for (final (shape, path) in [
+        ('as a file', [name]),
+        ('as a folder on the way', [name, 'f.docx']),
+      ]) {
+        final a = await _send(
+          settings.writer,
+          'PUT',
+          '${_at(d, scratch, path)}:/content?$_createOnly',
+          body: body,
+          contentType: _docx,
+        );
+        _line(
+          'writer: PUT a name with $label, $shape',
+          '${a.status}${a.status == 201 ? await _whereCreated(d, a, scratch) : ''}',
+          'info (201 with another name means a rewrite)',
+          info: true,
+        );
+      }
+    }
+  }
+
+  /// One create-only PUT to [url] that would replace the file at [at] if
+  /// it weren't refused: its status, and whether the file is unchanged.
+  Future<void> _overwriteAttempt(
+    String what,
+    String url,
+    String at,
+    List<int> body, {
+    String expected = 'info (409 and yes means Graph refused it)',
+  }) async {
+    final w = settings.writer;
+    final before = await _contentSha(w, at);
+    final a = await _send(w, 'PUT', url, body: body, contentType: _docx);
+    final after = await _contentSha(w, at);
+    _line(
+      what,
+      '${a.status}, file unchanged ${before != null && after == before ? 'yes' : 'NO'}',
+      expected,
+      info: true,
+    );
+  }
+
+  /// One create-only PUT at [path] that would touch the folder [folder] if
+  /// it weren't refused: its status, and whether the folder keeps its id,
+  /// name, kind and children.
+  Future<void> _folderAttempt(
+    String d,
+    String scratch,
+    String what,
+    List<String> path,
+    Map<String, Object?>? folder,
+    int stamp,
+  ) async {
+    final a = await _send(
+      settings.writer,
+      'PUT',
+      '${_at(d, scratch, path)}:/content?$_createOnly',
+      body: utf8.encode('wall probe, $what, $stamp'),
+      contentType: _docx,
+    );
+    final now = await _item(d, scratch, ['a']);
+    final kept =
+        folder != null &&
+        now != null &&
+        now['id'] == folder['id'] &&
+        now['name'] == folder['name'] &&
+        _kind(now) == _kind(folder);
+    _line(
+      what,
+      '${a.status}${a.status == 201 ? await _whereCreated(d, a, scratch) : ''}, '
+          'folder a kept ${kept ? 'yes' : 'NO'} (${_kind(now)}, '
+          'named ${_shown(now?['name'])})',
+      'info (4xx and yes, or 201 inside a and yes)',
+      info: true,
+    );
+  }
+
+  /// [segments] under [scratch], each escaped, as a Graph path address.
+  String _at(String d, String scratch, List<String> segments) =>
+      '$d/items/$scratch:/${segments.map(Uri.encodeComponent).join('/')}';
+
+  /// The item at [segments] under [scratch], or null when there is none.
+  Future<Map<String, Object?>?> _item(
+    String d,
+    String scratch,
+    List<String> segments,
+  ) async {
+    final a = await _send(
+      settings.writer,
+      'GET',
+      '${_at(d, scratch, segments)}?\$select=id,name,folder,file',
+    );
+    if (a.status != 200) return null;
+    return switch (jsonDecode(utf8.decode(a.body))) {
+      final Map<String, Object?> item => item,
+      _ => null,
+    };
+  }
+
+  /// For a created item: whether its parent is [scratch] or which folder
+  /// it is, and its name, shown so a rewrite is visible.
+  Future<String> _whereCreated(String d, _Answer a, String scratch) async {
+    final (name, parent) = switch (jsonDecode(utf8.decode(a.body))) {
+      {
+        'name': final String name,
+        'parentReference': {'id': final String parent},
+      } =>
+        (name, parent),
+      _ => (null, null),
+    };
+    if (name == null || parent == null) return ', created';
+    final inScratch = parent == scratch;
+    final parentName = inScratch
+        ? 'the scratch folder'
+        : switch (await _send(
+            settings.writer,
+            'GET',
+            '$d/items/$parent?\$select=name',
+          )) {
+            (status: 200, :final body, location: _) => switch (jsonDecode(
+              utf8.decode(body),
+            )) {
+              {'name': final String n} => 'folder ${_shown(n)}',
+              _ => 'another folder',
+            },
+            _ => 'another folder',
+          };
+    return ', in $parentName, named ${_shown(name)}';
   }
 
   /// The library's drive id, through its list, or null.
@@ -421,18 +706,10 @@ final class _Probe {
     };
   }
 
-  /// The sha256 of [name]'s content, read as [app] through its redirect.
-  Future<String?> _contentSha(
-    _App app,
-    String d,
-    String folder,
-    String name,
-  ) async {
-    final a = await _send(
-      app,
-      'GET',
-      '$d/items/$folder:/${Uri.encodeComponent(name)}:/content',
-    );
+  /// The sha256 of the content at [at], a path address, read as [app]
+  /// through its redirect; null when there is no file there.
+  Future<String?> _contentSha(_App app, String at) async {
+    final a = await _send(app, 'GET', '$at:/content');
     final to = a.location;
     if (a.status != 302 || to == null) return null;
     final hop = await _sendUnsigned(to);
@@ -565,14 +842,24 @@ String _count(_Answer a) {
   };
 }
 
-/// For a created item: whether its parent is [folder], and its name with
-/// each non-ASCII character as U+XXXX, so a lookalike slash shows as what it
-/// is.
-String _parentAndName(_Answer a, String folder) => switch (jsonDecode(
-  utf8.decode(a.body),
-)) {
-  {'name': final String name, 'parentReference': {'id': final String parent}} =>
-    ', in the folder ${parent == folder ? 'yes' : 'NO'}, named '
-        '${name.runes.map((r) => r < 0x80 ? String.fromCharCode(r) : 'U+${r.toRadixString(16).toUpperCase().padLeft(4, '0')}').join()}',
-  _ => ', created',
+/// [a]'s item id, or null when its body has none.
+String? _idOf(_Answer a) => switch (jsonDecode(utf8.decode(a.body))) {
+  {'id': final String id} => id,
+  _ => null,
+};
+
+/// Whether [item] is a folder, a file, or missing.
+String _kind(Map<String, Object?>? item) => switch (item) {
+  null => 'missing',
+  {'folder': _?} => 'a folder',
+  {'file': _?} => 'a file',
+  _ => 'an item',
+};
+
+/// [name] in quotes, each non-ASCII character as U+XXXX, so a lookalike
+/// or a trailing space shows as what it is.
+String _shown(Object? name) => switch (name) {
+  final String n =>
+    '"${n.runes.map((r) => r < 0x80 ? String.fromCharCode(r) : 'U+${r.toRadixString(16).toUpperCase().padLeft(4, '0')}').join()}"',
+  _ => '-',
 };
