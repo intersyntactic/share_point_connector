@@ -1,0 +1,13 @@
+name: share_point_wall_probe
+description: >-
+  Checks, against a real tenant, that the Entra grants and Graph's own
+  handling hold the wall the folder tools rely on. Prints only status codes,
+  hashes and yes-or-no answers.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  crypto: ^3.0.8
