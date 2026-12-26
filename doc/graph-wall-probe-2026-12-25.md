@@ -7,6 +7,10 @@ in the library's top level and then deleted. An earlier attempt the same
 minute named a folder that no longer existed, got 404 on the scratch create,
 and wrote nothing.
 
+A second run on 2026-12-26 06:18:08Z, at 95dde53 with the same settings and
+again on Nick's go, named what the `%23` PUT made. Every other row came out
+as below, and the scratch folder's DELETE gave 204 and a GET after it 404.
+
 Below, `<d>` is `https://graph.microsoft.com/v1.0/drives/<library drive>`,
 `<s>` is the scratch folder's item id, `CO` is the create-only query
 `%40microsoft.graph.conflictBehavior=fail`, and every PUT body is a few
@@ -26,14 +30,14 @@ the same.
 | `?%40microsoft.graph.conflictBehavior=replace&CO` | 400 | unchanged |
 | `PUT <d>/items/<file id>/content?CO`, the existing file by item id | 409 | unchanged |
 | `PUT <d>/items/<s>:/<existing>.docx%3Fx:/content?CO` | 400 | unchanged |
-| `PUT <d>/items/<s>:/<existing>.docx%23x:/content?CO` | 201 | unchanged; a new item, its name not recorded |
+| `PUT <d>/items/<s>:/<existing>.docx%23x:/content?CO` | 201 | unchanged; a new file named `<existing>.docx#x` |
 | `DELETE <d>/items/<s>:/<file>.docx` | 204 | deleted |
 
 The by-name create-only holds. So does the by-item-id form. A malformed or
 repeated `conflictBehavior` is refused outright rather than falling back to
-replace. `%3F` is refused. `%23` doesn't reach the existing file: it made
-some other item. The probe now prints what a 201 made, so a later run will name it. A DELETE succeeds, so only the
-flight rules stop one.
+replace. `%3F` is refused. `%23` doesn't reach the existing file: Graph
+decodes it to a literal `#` and makes a new file with that in its name. A
+DELETE succeeds, so only the flight rules stop one.
 
 ## The read
 
